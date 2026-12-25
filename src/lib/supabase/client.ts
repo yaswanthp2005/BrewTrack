@@ -1,19 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-import { parseEnv } from '@/lib/env'
+import { getSupabasePublishableKey, parseEnv } from '@/lib/env'
 import type { Database } from '@/types/database'
 
 let client: SupabaseClient<Database> | undefined
 
 /**
- * Returns the browser Supabase client (singleton). Uses the anon key only — never use the service role key in frontend code.
+ * Returns the browser Supabase client (singleton). Uses the publishable or anon key only — never use secret/service_role keys in frontend code.
  */
 export function getSupabase(): SupabaseClient<Database> {
   if (!client) {
     const env = parseEnv()
     client = createClient<Database>(
       env.VITE_SUPABASE_URL,
-      env.VITE_SUPABASE_ANON_KEY,
+      getSupabasePublishableKey(env),
     )
   }
   return client

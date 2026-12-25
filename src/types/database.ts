@@ -1,5 +1,669 @@
 /**
- * Placeholder for generated Supabase types.
- * Replace with output from `supabase gen types typescript` when the schema exists.
+ * BrewTrack Supabase schema types.
+ * Regenerate after schema changes with the Supabase CLI, e.g.:
+ *   supabase gen types typescript --project-id <ref> -o src/types/database.ts
  */
-export type Database = Record<string, never>
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      attachments: {
+        Row: {
+          id: string
+          machine_id: string
+          cleaning_log_id: string | null
+          maintenance_record_id: string | null
+          issue_id: string | null
+          uploaded_by: string
+          file_path: string
+          file_name: string
+          content_type: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          cleaning_log_id?: string | null
+          maintenance_record_id?: string | null
+          issue_id?: string | null
+          uploaded_by: string
+          file_path: string
+          file_name: string
+          content_type?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          cleaning_log_id?: string | null
+          maintenance_record_id?: string | null
+          issue_id?: string | null
+          uploaded_by?: string
+          file_path?: string
+          file_name?: string
+          content_type?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'attachments_cleaning_log_id_fkey'
+            columns: ['cleaning_log_id']
+            isOneToOne: false
+            referencedRelation: 'cleaning_logs'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'attachments_issue_id_fkey'
+            columns: ['issue_id']
+            isOneToOne: false
+            referencedRelation: 'issues'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'attachments_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'attachments_maintenance_record_id_fkey'
+            columns: ['maintenance_record_id']
+            isOneToOne: false
+            referencedRelation: 'maintenance_records'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'attachments_uploaded_by_fkey'
+            columns: ['uploaded_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      cleaning_checklists: {
+        Row: {
+          id: string
+          machine_model_id: string | null
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          task_name: string
+          display_order: number
+          is_required: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_model_id?: string | null
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          task_name: string
+          display_order?: number
+          is_required?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_model_id?: string | null
+          cleaning_type?: Database['public']['Enums']['cleaning_type']
+          task_name?: string
+          display_order?: number
+          is_required?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'cleaning_checklists_machine_model_id_fkey'
+            columns: ['machine_model_id']
+            isOneToOne: false
+            referencedRelation: 'machine_models'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      cleaning_log_items: {
+        Row: {
+          id: string
+          cleaning_log_id: string
+          checklist_item_id: string
+          is_completed: boolean
+        }
+        Insert: {
+          id?: string
+          cleaning_log_id: string
+          checklist_item_id: string
+          is_completed?: boolean
+        }
+        Update: {
+          id?: string
+          cleaning_log_id?: string
+          checklist_item_id?: string
+          is_completed?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'cleaning_log_items_checklist_item_id_fkey'
+            columns: ['checklist_item_id']
+            isOneToOne: false
+            referencedRelation: 'cleaning_checklists'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'cleaning_log_items_cleaning_log_id_fkey'
+            columns: ['cleaning_log_id']
+            isOneToOne: false
+            referencedRelation: 'cleaning_logs'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      cleaning_logs: {
+        Row: {
+          id: string
+          machine_id: string
+          performed_by: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          cleaned_at: string
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          performed_by: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          cleaned_at?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          performed_by?: string
+          cleaning_type?: Database['public']['Enums']['cleaning_type']
+          cleaned_at?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'cleaning_logs_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'cleaning_logs_performed_by_fkey'
+            columns: ['performed_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      issues: {
+        Row: {
+          id: string
+          machine_id: string
+          reported_by: string
+          assigned_to: string | null
+          title: string
+          description: string | null
+          priority: Database['public']['Enums']['task_priority']
+          status: Database['public']['Enums']['issue_status']
+          resolved_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          reported_by: string
+          assigned_to?: string | null
+          title: string
+          description?: string | null
+          priority?: Database['public']['Enums']['task_priority']
+          status?: Database['public']['Enums']['issue_status']
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          reported_by?: string
+          assigned_to?: string | null
+          title?: string
+          description?: string | null
+          priority?: Database['public']['Enums']['task_priority']
+          status?: Database['public']['Enums']['issue_status']
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'issues_assigned_to_fkey'
+            columns: ['assigned_to']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'issues_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'issues_reported_by_fkey'
+            columns: ['reported_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      locations: {
+        Row: {
+          id: string
+          name: string
+          address: string | null
+          city: string | null
+          state: string | null
+          country: string | null
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          address?: string | null
+          city?: string | null
+          state?: string | null
+          country?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          address?: string | null
+          city?: string | null
+          state?: string | null
+          country?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      machine_models: {
+        Row: {
+          id: string
+          brand: string
+          model_name: string
+          description: string | null
+          default_cleaning_interval_days: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          brand: string
+          model_name: string
+          description?: string | null
+          default_cleaning_interval_days?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          brand?: string
+          model_name?: string
+          description?: string | null
+          default_cleaning_interval_days?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      machines: {
+        Row: {
+          id: string
+          machine_code: string
+          name: string
+          model_id: string
+          location_id: string
+          serial_number: string | null
+          installation_date: string | null
+          status: Database['public']['Enums']['machine_status']
+          last_cleaned_at: string | null
+          next_cleaning_at: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          machine_code: string
+          name: string
+          model_id: string
+          location_id: string
+          serial_number?: string | null
+          installation_date?: string | null
+          status?: Database['public']['Enums']['machine_status']
+          last_cleaned_at?: string | null
+          next_cleaning_at?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          machine_code?: string
+          name?: string
+          model_id?: string
+          location_id?: string
+          serial_number?: string | null
+          installation_date?: string | null
+          status?: Database['public']['Enums']['machine_status']
+          last_cleaned_at?: string | null
+          next_cleaning_at?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'machines_location_id_fkey'
+            columns: ['location_id']
+            isOneToOne: false
+            referencedRelation: 'locations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'machines_model_id_fkey'
+            columns: ['model_id']
+            isOneToOne: false
+            referencedRelation: 'machine_models'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      maintenance_records: {
+        Row: {
+          id: string
+          machine_id: string
+          performed_by: string
+          maintenance_task_id: string | null
+          service_type: string
+          description: string | null
+          serviced_at: string
+          cost: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          performed_by: string
+          maintenance_task_id?: string | null
+          service_type: string
+          description?: string | null
+          serviced_at?: string
+          cost?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          performed_by?: string
+          maintenance_task_id?: string | null
+          service_type?: string
+          description?: string | null
+          serviced_at?: string
+          cost?: number | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'maintenance_records_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'maintenance_records_maintenance_task_id_fkey'
+            columns: ['maintenance_task_id']
+            isOneToOne: false
+            referencedRelation: 'maintenance_tasks'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'maintenance_records_performed_by_fkey'
+            columns: ['performed_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      maintenance_tasks: {
+        Row: {
+          id: string
+          machine_id: string
+          assigned_to: string | null
+          title: string
+          description: string | null
+          due_date: string | null
+          priority: Database['public']['Enums']['task_priority']
+          status: Database['public']['Enums']['maintenance_task_status']
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          assigned_to?: string | null
+          title: string
+          description?: string | null
+          due_date?: string | null
+          priority?: Database['public']['Enums']['task_priority']
+          status?: Database['public']['Enums']['maintenance_task_status']
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          assigned_to?: string | null
+          title?: string
+          description?: string | null
+          due_date?: string | null
+          priority?: Database['public']['Enums']['task_priority']
+          status?: Database['public']['Enums']['maintenance_task_status']
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'maintenance_tasks_assigned_to_fkey'
+            columns: ['assigned_to']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'maintenance_tasks_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          message: string | null
+          type: Database['public']['Enums']['notification_type']
+          reference_id: string | null
+          is_read: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          title: string
+          message?: string | null
+          type?: Database['public']['Enums']['notification_type']
+          reference_id?: string | null
+          is_read?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          title?: string
+          message?: string | null
+          type?: Database['public']['Enums']['notification_type']
+          reference_id?: string | null
+          is_read?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          id: string
+          full_name: string | null
+          email: string
+          role: Database['public']['Enums']['user_role']
+          avatar_url: string | null
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          full_name?: string | null
+          email: string
+          role?: Database['public']['Enums']['user_role']
+          avatar_url?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          full_name?: string | null
+          email?: string
+          role?: Database['public']['Enums']['user_role']
+          avatar_url?: string | null
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'profiles_id_fkey'
+            columns: ['id']
+            isOneToOne: true
+            referencedRelation: 'users'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+    }
+    Views: Record<string, never>
+    Functions: {
+      compute_next_cleaning_at: {
+        Args: {
+          p_cleaned_at: string
+          p_machine_id: string
+        }
+        Returns: string
+      }
+      create_cleaning_log: {
+        Args: {
+          p_machine_id: string
+          p_cleaning_type: Database['public']['Enums']['cleaning_type']
+          p_cleaned_at?: string
+          p_notes?: string
+          p_checklist_items?: Json
+        }
+        Returns: string
+      }
+      get_my_role: {
+        Args: Record<string, never>
+        Returns: Database['public']['Enums']['user_role']
+      }
+      is_active_user: { Args: Record<string, never>; Returns: boolean }
+      is_admin: { Args: Record<string, never>; Returns: boolean }
+      is_cleaning_staff: { Args: Record<string, never>; Returns: boolean }
+      is_employee: { Args: Record<string, never>; Returns: boolean }
+      is_technician: { Args: Record<string, never>; Returns: boolean }
+    }
+    Enums: {
+      cleaning_type: 'routine' | 'deep' | 'descale' | 'sanitation' | 'other'
+      issue_status:
+        | 'open'
+        | 'acknowledged'
+        | 'in_progress'
+        | 'resolved'
+        | 'closed'
+      machine_status: 'operational' | 'under_maintenance' | 'inactive'
+      maintenance_task_status:
+        | 'pending'
+        | 'in_progress'
+        | 'completed'
+        | 'cancelled'
+      notification_type:
+        | 'cleaning_due'
+        | 'maintenance_due'
+        | 'issue_assigned'
+        | 'issue_update'
+        | 'general'
+      task_priority: 'low' | 'medium' | 'high' | 'urgent'
+      user_role: 'admin' | 'cleaning_staff' | 'technician' | 'employee'
+    }
+    CompositeTypes: Record<string, never>
+  }
+}
+
+export type Tables<T extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][T]['Row']
+
+export type TablesInsert<T extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][T]['Insert']
+
+export type TablesUpdate<T extends keyof Database['public']['Tables']> =
+  Database['public']['Tables'][T]['Update']
+
+export type Enums<T extends keyof Database['public']['Enums']> =
+  Database['public']['Enums'][T]
