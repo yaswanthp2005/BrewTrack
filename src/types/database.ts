@@ -838,6 +838,111 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          id: number
+          organization_name: string
+          support_email: string | null
+          default_timezone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          organization_name?: string
+          support_email?: string | null
+          default_timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          organization_name?: string
+          support_email?: string | null
+          default_timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'app_settings_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          id: string
+          created_at: string
+          actor_id: string | null
+          action: Database['public']['Enums']['audit_action']
+          entity_type: string
+          entity_id: string | null
+          summary: string
+          metadata: Json
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          actor_id?: string | null
+          action: Database['public']['Enums']['audit_action']
+          entity_type: string
+          entity_id?: string | null
+          summary: string
+          metadata?: Json
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          actor_id?: string | null
+          action?: Database['public']['Enums']['audit_action']
+          entity_type?: string
+          entity_id?: string | null
+          summary?: string
+          metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'audit_logs_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          user_id: string
+          notification_type: Database['public']['Enums']['notification_type']
+          in_app_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          notification_type: Database['public']['Enums']['notification_type']
+          in_app_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          notification_type?: Database['public']['Enums']['notification_type']
+          in_app_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       profiles: {
         Row: {
           id: string
@@ -986,6 +1091,17 @@ export type Database = {
       }
     }
     Enums: {
+      audit_action:
+        | 'machine_created'
+        | 'machine_updated'
+        | 'machine_location_changed'
+        | 'machine_status_changed'
+        | 'cleaning_log_created'
+        | 'maintenance_record_created'
+        | 'issue_assigned'
+        | 'issue_resolved'
+        | 'user_updated'
+        | 'role_changed'
       cleaning_interval_preset: 'daily' | 'weekly' | 'monthly' | 'custom'
       cleaning_task_status: 'pending' | 'completed' | 'cancelled'
       cleaning_type: 'routine' | 'deep' | 'descale' | 'sanitation' | 'other'

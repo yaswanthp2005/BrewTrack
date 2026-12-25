@@ -146,10 +146,13 @@ export async function createCleaningLogWithAttachments(
     throw new Error(toUserDbMessage(error, 'Unable to save the cleaning log.'))
   }
 
-  const photos = input.photos ?? []
-  if (photos.length === 0) {
+  const rawPhotos = input.photos ?? []
+  if (rawPhotos.length === 0) {
     return logId
   }
+
+  const { compressImagesForUpload } = await import('@/lib/image-compress')
+  const photos = await compressImagesForUpload(rawPhotos)
 
   const {
     data: { user },

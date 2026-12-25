@@ -91,3 +91,52 @@ export async function upsertMachineModelForMachine(input: {
 
   return data
 }
+
+export type MachineModelInput = {
+  brand: string
+  modelName: string
+  description?: string | null
+  defaultCleaningIntervalDays: number
+}
+
+export async function createMachineModel(input: MachineModelInput): Promise<MachineModel> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machine_models')
+    .insert({
+      brand: input.brand.trim(),
+      model_name: input.modelName.trim(),
+      description: input.description?.trim() || null,
+      default_cleaning_interval_days: input.defaultCleaningIntervalDays,
+    })
+    .select()
+    .single()
+
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to create machine model.'))
+  }
+  return data
+}
+
+export async function updateMachineModel(
+  id: string,
+  input: MachineModelInput,
+): Promise<MachineModel> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machine_models')
+    .update({
+      brand: input.brand.trim(),
+      model_name: input.modelName.trim(),
+      description: input.description?.trim() || null,
+      default_cleaning_interval_days: input.defaultCleaningIntervalDays,
+    })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to update machine model.'))
+  }
+  return data
+}

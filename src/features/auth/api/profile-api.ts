@@ -19,3 +19,28 @@ export async function fetchProfileByUserId(
 
   return data
 }
+
+export async function updateOwnProfile(input: {
+  fullName: string
+}): Promise<UserProfile> {
+  const supabase = getSupabase()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    throw new Error('You must be signed in.')
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ full_name: input.fullName.trim() || null })
+    .eq('id', user.id)
+    .select()
+    .single()
+
+  if (error) {
+    throw error
+  }
+
+  return data
+}

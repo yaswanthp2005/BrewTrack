@@ -34,9 +34,14 @@ export function ProfilePage() {
         <Row label="Status" value={profile.is_active ? 'Active' : 'Inactive'} />
       </div>
       <Separator />
-      <Button variant="outline" className="w-full sm:w-auto" asChild>
-        <Link to="/settings">Account settings</Link>
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button variant="default" className="min-h-11 w-full sm:w-auto" asChild>
+          <Link to="/profile/edit">Edit profile</Link>
+        </Button>
+        <Button variant="outline" className="min-h-11 w-full sm:w-auto" asChild>
+          <Link to="/settings">Settings</Link>
+        </Button>
+      </div>
     </div>
   )
 }

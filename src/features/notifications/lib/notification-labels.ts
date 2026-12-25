@@ -15,6 +15,10 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   general: 'General',
 }
 
+export const NOTIFICATION_TYPES = Object.keys(
+  NOTIFICATION_TYPE_LABELS,
+) as NotificationType[]
+
 export const NOTIFICATION_FILTER_TYPES = [
   'all',
   'cleaning_due',

@@ -173,8 +173,10 @@ async function uploadMaintenancePhotos(
   if (photos.length === 0) return
   const supabase = getSupabase()
   const failed: string[] = []
+  const { compressImagesForUpload } = await import('@/lib/image-compress')
+  const compressed = await compressImagesForUpload(photos)
 
-  for (const file of photos) {
+  for (const file of compressed) {
     const safeName = file.name.replace(/[^\w.-]+/g, '_').slice(0, 80)
     const path = `${machineId}/${recordId}/${crypto.randomUUID()}-${safeName}`
     const { error: up } = await supabase.storage

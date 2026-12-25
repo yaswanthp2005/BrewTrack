@@ -34,7 +34,15 @@ export async function fetchNotificationsPage(
     throw new Error(toUserDbMessage(error, 'Unable to load notifications.'))
   }
 
-  const items = data ?? []
+  let hidden = new Set<string>()
+  const prefsResult = await supabase
+    .from('notification_preferences')
+    .select('notification_type, in_app_enabled')
+    .eq('in_app_enabled', false)
+  if (!prefsResult.error) {
+    hidden = new Set((prefsResult.data ?? []).map((p) => p.notification_type))
+  }
+  const items = (data ?? []).filter((row) => !hidden.has(row.type))
   return { items, hasMore: items.length === PAGE_SIZE }
 }
 

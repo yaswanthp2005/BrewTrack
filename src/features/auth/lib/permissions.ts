@@ -13,6 +13,7 @@ export type Permission =
   | 'route:profile'
   | 'route:settings'
   | 'route:notifications'
+  | 'route:reports'
   | 'action:submit-cleaning'
   | 'action:upload-cleaning-photos'
   | 'action:manage-users'
@@ -22,6 +23,7 @@ export type Permission =
   | 'action:add-maintenance-records'
   | 'action:resolve-assigned-issues'
   | 'action:report-issues'
+  | 'action:view-audit'
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
   admin: new Set([
@@ -45,6 +47,8 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'action:add-maintenance-records',
     'action:resolve-assigned-issues',
     'action:report-issues',
+    'route:reports',
+    'action:view-audit',
   ]),
   cleaning_staff: new Set([
     'route:dashboard',
@@ -130,14 +134,34 @@ export function permissionForPath(pathname: string): Permission | null {
   if (pathname === '/profile') {
     return 'route:profile'
   }
-  if (pathname === '/settings') {
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    if (pathname === '/settings/audit') {
+      return 'action:view-audit'
+    }
+    if (
+      pathname === '/settings/users' ||
+      pathname === '/settings/models' ||
+      pathname === '/settings/checklists' ||
+      pathname === '/settings/application'
+    ) {
+      return 'action:manage-users'
+    }
     return 'route:settings'
+  }
+  if (pathname === '/profile/edit') {
+    return 'route:profile'
   }
   if (pathname === '/notifications' || pathname.startsWith('/notifications/')) {
     return 'route:notifications'
   }
   if (pathname === '/cleaning-schedules') {
     return 'action:manage-schedules'
+  }
+  if (pathname === '/reports' || pathname.startsWith('/reports/')) {
+    return 'route:reports'
+  }
+  if (pathname === '/settings/audit' || pathname.startsWith('/settings/audit/')) {
+    return 'action:view-audit'
   }
   return null
 }

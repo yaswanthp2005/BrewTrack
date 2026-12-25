@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ClipboardList,
   Coffee,
+  FileSpreadsheet,
   Home,
   MapPin,
   QrCode,
@@ -77,6 +78,15 @@ const operationsItems: NavItem[] = [
   },
 ]
 
+const adminItems: NavItem[] = [
+  {
+    title: 'Reports',
+    href: '/reports',
+    icon: FileSpreadsheet,
+    permission: 'route:reports',
+  },
+]
+
 const accountItems: NavItem[] = [
   {
     title: 'Notifications',
@@ -101,6 +111,7 @@ const accountItems: NavItem[] = [
 export const sidebarSections: { label: string; items: NavItem[] }[] = [
   { label: 'Overview', items: overviewItems },
   { label: 'Operations', items: operationsItems },
+  { label: 'Administration', items: adminItems },
   { label: 'Account', items: accountItems },
 ]
 
