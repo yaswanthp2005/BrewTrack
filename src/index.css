@@ -137,6 +137,10 @@
   }
 }
 
+@utility safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
 @utility safe-bottom {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }

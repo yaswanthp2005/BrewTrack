@@ -1,4 +1,7 @@
-import { resolveMachineCode } from '@/features/machines/lib/machine-code'
+import {
+  generateMachineCode,
+  resolveMachineCode,
+} from '@/features/machines/lib/machine-code'
 import { upsertMachineModelForMachine } from '@/features/machines/api/machine-models-api'
 import type { MachineFormValues } from '@/features/machines/lib/machine-schemas'
 import type {
@@ -81,6 +84,61 @@ export async function fetchMachinesPage(
     total,
     hasMore: from + machines.length < total,
   }
+}
+
+export type ScanResolveResult =
+  | { ok: true; machine: MachineWithRelations }
+  | { ok: false; reason: 'not_found' | 'inactive' }
+
+export async function fetchMachineByCode(
+  machineCode: string,
+): Promise<MachineWithRelations | null> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machines')
+    .select(machineSelect)
+    .eq('machine_code', machineCode.trim())
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to look up this machine.'))
+  }
+
+  return (data as MachineWithRelations | null) ?? null
+}
+
+export async function resolveMachineFromScanCode(
+  machineCode: string,
+): Promise<ScanResolveResult> {
+  const machine = await fetchMachineByCode(machineCode)
+  if (!machine) {
+    return { ok: false, reason: 'not_found' }
+  }
+  if (machine.status === 'inactive' || !machine.locations.is_active) {
+    return { ok: false, reason: 'inactive' }
+  }
+  return { ok: true, machine }
+}
+
+export async function regenerateMachineCode(
+  machineId: string,
+): Promise<MachineWithRelations> {
+  const newCode = await resolveMachineCode(generateMachineCode())
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machines')
+    .update({ machine_code: newCode })
+    .eq('id', machineId)
+    .select(machineSelect)
+    .single()
+
+  if (error) {
+    throw new Error(
+      toUserDbMessage(error, 'Unable to regenerate the machine code.'),
+    )
+  }
+
+  return data as MachineWithRelations
 }
 
 export async function fetchMachineById(

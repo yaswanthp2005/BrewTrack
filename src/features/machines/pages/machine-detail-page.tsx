@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/common/status-badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { LoadingState } from '@/components/common/loading-state'
+import { MachineQrPanel } from '@/features/machines/components/machine-qr-panel'
 import { RecordCleaningDialog } from '@/features/machines/components/record-cleaning-dialog'
 import { ReportIssueDialog } from '@/features/machines/components/report-issue-dialog'
 import {
@@ -117,6 +118,8 @@ export function MachineDetailPage() {
           </Button>
         ) : null}
       </section>
+
+      {canEdit ? <MachineQrPanel machine={machine} /> : null}
 
       <dl className="border-border bg-card divide-border grid gap-3 rounded-lg border p-4 text-sm">
         <DetailItem label="Machine code" value={machine.machine_code} />

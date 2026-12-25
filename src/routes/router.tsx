@@ -19,6 +19,7 @@ import { MachinesListPage } from '@/features/machines/pages/machines-list-page'
 import { LocationsPage } from '@/features/locations/pages/locations-page'
 import { ProfilePage } from '@/features/profile/pages/profile-page'
 import { ScanPage } from '@/features/scan/pages/scan-page'
+import { ScanResolvePage } from '@/features/scan/pages/scan-resolve-page'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
 import { SectionPlaceholder } from '@/components/common/section-placeholder'
 import {
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
         ),
       },
       { path: 'machines/:id', element: withRole(<MachineDetailPage />) },
+      { path: 'scan/:machineCode', element: withRole(<ScanResolvePage />) },
       { path: 'scan', element: withRole(<ScanPage />) },
       {
         path: 'cleaning-logs',

@@ -8,6 +8,8 @@ import {
 import {
   createMachine,
   fetchMachineById,
+  regenerateMachineCode,
+  resolveMachineFromScanCode,
   fetchMachineCleaningLogs,
   fetchMachineDashboardStats,
   fetchMachineIssues,
@@ -131,6 +133,23 @@ export function useRecordCleaningMutation(machineId: string) {
       void queryClient.invalidateQueries({
         queryKey: machineKeys.cleaningLogs(machineId),
       })
+      invalidateMachineLists(queryClient)
+    },
+  })
+}
+
+export function useResolveScanCode() {
+  return useMutation({
+    mutationFn: (machineCode: string) => resolveMachineFromScanCode(machineCode),
+  })
+}
+
+export function useRegenerateMachineCodeMutation(machineId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => regenerateMachineCode(machineId),
+    onSuccess: (data) => {
+      queryClient.setQueryData(machineKeys.detail(machineId), data)
       invalidateMachineLists(queryClient)
     },
   })

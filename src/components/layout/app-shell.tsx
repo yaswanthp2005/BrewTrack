@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
+import { cn } from '@/lib/utils'
 
 type ShellLocationState = {
   unauthorized?: boolean
@@ -12,6 +13,7 @@ type ShellLocationState = {
 export function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const location = useLocation()
+  const isFullscreenScan = location.pathname === '/scan'
 
   useEffect(() => {
     const state = location.state as ShellLocationState | null
@@ -28,12 +30,25 @@ export function AppShell() {
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
       />
       <div className="flex min-h-svh min-w-0 flex-1 flex-col">
-        <div className="flex flex-1 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
-          <div className="mx-auto w-full max-w-lg flex-1 px-4 py-5 md:max-w-3xl md:px-8 md:py-8 lg:max-w-4xl">
+        <div
+          className={cn(
+            'flex flex-1 flex-col',
+            !isFullscreenScan &&
+              'pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0',
+          )}
+        >
+          <div
+            className={cn(
+              'mx-auto w-full flex-1',
+              isFullscreenScan
+                ? 'max-w-none p-0'
+                : 'max-w-lg px-4 py-5 md:max-w-3xl md:px-8 md:py-8 lg:max-w-4xl',
+            )}
+          >
             <Outlet />
           </div>
         </div>
-        <BottomNav />
+        {isFullscreenScan ? null : <BottomNav />}
       </div>
     </div>
   )

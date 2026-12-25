@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { LoadingState } from '@/components/common/loading-state'
 import { MachineForm } from '@/features/machines/components/machine-form'
 import { useCreateMachineMutation } from '@/features/machines/hooks/use-machines'
+import { buildMachineScanUrl } from '@/lib/app-url'
+import { createQrPngDataUrl } from '@/features/qr/lib/qr-image'
 import type { MachineFormValues } from '@/features/machines/lib/machine-schemas'
 import { useActiveLocations } from '@/features/locations/hooks/use-locations'
 
@@ -18,8 +20,9 @@ export function MachineNewPage() {
   async function handleSubmit(values: MachineFormValues) {
     try {
       const machine = await createMutation.mutateAsync(values)
+      void createQrPngDataUrl(buildMachineScanUrl(machine.machine_code))
       toast.success('Machine added', {
-        description: `${machine.name} was registered successfully.`,
+        description: `${machine.name} is registered. QR label is ready on the machine page.`,
       })
       navigate(`/machines/${machine.id}`, { replace: true })
     } catch (error) {
