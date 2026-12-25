@@ -13,8 +13,10 @@ import { LoginPage } from '@/features/auth/pages/login-page'
 import { UpdatePasswordPage } from '@/features/auth/pages/update-password-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { MachineDetailPage } from '@/features/machines/pages/machine-detail-page'
+import { MachineEditPage } from '@/features/machines/pages/machine-edit-page'
 import { MachineNewPage } from '@/features/machines/pages/machine-new-page'
 import { MachinesListPage } from '@/features/machines/pages/machines-list-page'
+import { LocationsPage } from '@/features/locations/pages/locations-page'
 import { ProfilePage } from '@/features/profile/pages/profile-page'
 import { ScanPage } from '@/features/scan/pages/scan-page'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
@@ -22,7 +24,6 @@ import { SectionPlaceholder } from '@/components/common/section-placeholder'
 import {
   AlertCircle,
   ClipboardList,
-  MapPin,
   Wrench,
 } from 'lucide-react'
 
@@ -70,6 +71,14 @@ export const router = createBrowserRouter([
           </RequirePermission>
         ),
       },
+      {
+        path: 'machines/:id/edit',
+        element: (
+          <RequirePermission permission="route:machines-manage">
+            <MachineEditPage />
+          </RequirePermission>
+        ),
+      },
       { path: 'machines/:id', element: withRole(<MachineDetailPage />) },
       { path: 'scan', element: withRole(<ScanPage />) },
       {
@@ -102,16 +111,7 @@ export const router = createBrowserRouter([
           />,
         ),
       },
-      {
-        path: 'locations',
-        element: withRole(
-          <SectionPlaceholder
-            title="Locations"
-            description="Sites and buildings where machines are installed."
-            icon={MapPin}
-          />,
-        ),
-      },
+      { path: 'locations', element: withRole(<LocationsPage />) },
       { path: 'profile', element: withRole(<ProfilePage />) },
       { path: 'settings', element: withRole(<SettingsPage />) },
       { path: '*', element: <Navigate to="/dashboard" replace /> },

@@ -1,50 +1,73 @@
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { EmptyState } from '@/components/common/empty-state'
+import { ErrorState } from '@/components/common/error-state'
 import { FilterControls } from '@/components/common/filter-controls'
+import { FormSelectField } from '@/components/common/form-field'
 import { PageHeader } from '@/components/common/page-header'
 import { SearchInput } from '@/components/common/search-input'
-import { StatusBadge } from '@/components/common/status-badge'
-import type { MachineStatus } from '@/components/common/status-badge'
 import { Button } from '@/components/ui/button'
+import { MachineCard } from '@/features/machines/components/machine-card'
+import { MachinesTable } from '@/features/machines/components/machines-table'
+import { useMachinesInfinite } from '@/features/machines/hooks/use-machines'
+import {
+  DB_MACHINE_STATUS_VALUES,
+  DB_STATUS_LABELS,
+} from '@/features/machines/lib/machine-status'
+import type { DbMachineStatusFilter, MachinesListFilters } from '@/features/machines/types'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
-import { sampleMachines } from '@/features/machines/data/sample-machines'
+import { useActiveLocations } from '@/features/locations/hooks/use-locations'
+import { LoadingState } from '@/components/common/loading-state'
 
-type StatusFilter = 'all' | MachineStatus
-
-const filterOptions: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'operational', label: 'Operational' },
-  { value: 'cleaning_due', label: 'Cleaning due' },
-  { value: 'attention', label: 'Attention' },
-  { value: 'maintenance', label: 'Maintenance' },
-  { value: 'offline', label: 'Offline' },
+const statusFilterOptions: { value: DbMachineStatusFilter; label: string }[] = [
+  { value: 'all', label: 'All statuses' },
+  ...DB_MACHINE_STATUS_VALUES.map((value) => ({
+    value,
+    label: DB_STATUS_LABELS[value],
+  })),
 ]
 
 export function MachinesListPage() {
   const { hasPermission } = usePermissions()
   const canAddMachine = hasPermission('route:machines-manage')
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return sampleMachines.filter((machine) => {
-      const matchesQuery =
-        !q ||
-        machine.name.toLowerCase().includes(q) ||
-        machine.location.toLowerCase().includes(q)
-      const matchesStatus = status === 'all' || machine.status === status
-      return matchesQuery && matchesStatus
-    })
-  }, [query, status])
+  const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
+  const [locationId, setLocationId] = useState<string>('all')
+  const [status, setStatus] = useState<DbMachineStatusFilter>('all')
+
+  const filters: MachinesListFilters = useMemo(
+    () => ({
+      search: deferredSearch,
+      locationId: locationId === 'all' ? 'all' : locationId,
+      status,
+    }),
+    [deferredSearch, locationId, status],
+  )
+
+  const locationsQuery = useActiveLocations()
+  const machinesQuery = useMachinesInfinite(filters)
+
+  const machines = useMemo(
+    () => machinesQuery.data?.pages.flatMap((page) => page.machines) ?? [],
+    [machinesQuery.data],
+  )
+
+  const locationOptions = [
+    { value: 'all', label: 'All locations' },
+    ...(locationsQuery.data ?? []).map((location) => ({
+      value: location.id,
+      label: location.name,
+    })),
+  ]
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Machines"
-        description="Fleet overview across assigned locations."
+        description="Fleet overview across your locations."
         actions={
           canAddMachine ? (
             <Button size="sm" asChild>
@@ -58,42 +81,125 @@ export function MachinesListPage() {
       />
       <div className="space-y-3">
         <SearchInput
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onClear={() => setQuery('')}
-          placeholder="Search machines or locations"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={() => setSearch('')}
+          placeholder="Search code, name, brand, or model"
           aria-label="Search machines"
         />
-        <FilterControls
-          options={filterOptions}
-          value={status}
-          onChange={setStatus}
-          ariaLabel="Filter by status"
+        <MachineListFilters
+          locationId={locationId}
+          onLocationChange={setLocationId}
+          locationOptions={locationOptions}
+          status={status}
+          onStatusChange={setStatus}
+          locationsLoading={locationsQuery.isLoading}
         />
       </div>
-      <ul className="divide-border border-border bg-card divide-y rounded-lg border">
-        {filtered.map((machine) => (
-          <li key={machine.id}>
-            <Link
-              to={`/machines/${machine.id}`}
-              className="focus-visible:ring-ring flex min-h-11 flex-col gap-1 px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{machine.name}</p>
-                <p className="text-muted-foreground text-xs">
-                  {machine.location} · Cleaned {machine.lastCleanedLabel}
-                </p>
-              </div>
-              <StatusBadge status={machine.status} className="w-fit" />
-            </Link>
-          </li>
-        ))}
-        {filtered.length === 0 ? (
-          <li className="text-muted-foreground px-3 py-8 text-center text-sm">
-            No machines match your filters.
-          </li>
-        ) : null}
-      </ul>
+
+      {machinesQuery.isLoading ? <LoadingState rows={4} /> : null}
+
+      {machinesQuery.isError ? (
+        <ErrorState
+          message="We could not load machines. Check your connection and try again."
+          onRetry={() => void machinesQuery.refetch()}
+        />
+      ) : null}
+
+      {!machinesQuery.isLoading &&
+      !machinesQuery.isError &&
+      machines.length === 0 ? (
+        <EmptyState
+          title="No machines found"
+          description="Try adjusting search or filters, or add a machine if you are an administrator."
+          action={
+            canAddMachine ? (
+              <Button asChild>
+                <Link to="/machines/new">Add machine</Link>
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
+
+      {machines.length > 0 ? (
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {machines.map((machine) => (
+              <li key={machine.id}>
+                <MachineCard machine={machine} />
+              </li>
+            ))}
+          </ul>
+          <MachinesTable machines={machines} />
+        </>
+      ) : null}
+
+      {machinesQuery.hasNextPage ? (
+        <LoadMoreButton
+          isFetching={machinesQuery.isFetchingNextPage}
+          onLoadMore={() => void machinesQuery.fetchNextPage()}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function MachineListFilters({
+  locationId,
+  onLocationChange,
+  locationOptions,
+  status,
+  onStatusChange,
+  locationsLoading,
+}: {
+  locationId: string
+  onLocationChange: (value: string) => void
+  locationOptions: { value: string; label: string }[]
+  status: DbMachineStatusFilter
+  onStatusChange: (value: DbMachineStatusFilter) => void
+  locationsLoading: boolean
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <FormSelectField
+        id="filter-location"
+        label="Location"
+        options={locationOptions}
+        value={locationId}
+        disabled={locationsLoading}
+        onChange={(event) => onLocationChange(event.target.value)}
+      />
+      <div className="space-y-1.5">
+        <span className="text-sm font-medium">Status</span>
+        <FilterControls
+          options={statusFilterOptions}
+          value={status}
+          onChange={onStatusChange}
+          ariaLabel="Filter by operational status"
+        />
+      </div>
+    </div>
+  )
+}
+
+function LoadMoreButton({
+  isFetching,
+  onLoadMore,
+}: {
+  isFetching: boolean
+  onLoadMore: () => void
+}) {
+  return (
+    <div className="flex justify-center pt-2">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onLoadMore}
+        disabled={isFetching}
+      >
+        {isFetching ? 'Loading…' : 'Load more'}
+      </Button>
     </div>
   )
 }

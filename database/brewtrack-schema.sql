@@ -477,6 +477,8 @@ CREATE POLICY profiles_admin_manage ON public.profiles FOR ALL TO authenticated
 
 CREATE POLICY locations_select_all_active_users ON public.locations FOR SELECT TO authenticated
   USING (public.is_active_user() AND is_active = true);
+CREATE POLICY locations_admin_select_all ON public.locations FOR SELECT TO authenticated
+  USING (public.is_admin());
 CREATE POLICY locations_admin_write ON public.locations FOR ALL TO authenticated
   USING (public.is_admin()) WITH CHECK (public.is_admin());
 

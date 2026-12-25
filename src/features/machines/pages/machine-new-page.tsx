@@ -1,16 +1,32 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { FormTextField } from '@/components/common/form-field'
+import { ErrorState } from '@/components/common/error-state'
 import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
+import { LoadingState } from '@/components/common/loading-state'
+import { MachineForm } from '@/features/machines/components/machine-form'
+import { useCreateMachineMutation } from '@/features/machines/hooks/use-machines'
+import type { MachineFormValues } from '@/features/machines/lib/machine-schemas'
+import { useActiveLocations } from '@/features/locations/hooks/use-locations'
 
 export function MachineNewPage() {
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    toast.success('Machine draft saved locally', {
-      description: 'Persistence will connect to Supabase later.',
-    })
+  const navigate = useNavigate()
+  const locationsQuery = useActiveLocations()
+  const createMutation = useCreateMachineMutation()
+
+  async function handleSubmit(values: MachineFormValues) {
+    try {
+      const machine = await createMutation.mutateAsync(values)
+      toast.success('Machine added', {
+        description: `${machine.name} was registered successfully.`,
+      })
+      navigate(`/machines/${machine.id}`, { replace: true })
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Unable to save the machine.',
+      )
+    }
   }
 
   return (
@@ -24,32 +40,28 @@ export function MachineNewPage() {
           </Button>
         }
       />
-      <form onSubmit={handleSubmit} className="mx-auto max-w-md space-y-4">
-        <FormTextField
-          id="name"
-          name="name"
-          label="Machine name"
-          placeholder="Lobby espresso"
-          required
+      {locationsQuery.isLoading ? <LoadingState rows={2} /> : null}
+      {locationsQuery.isError ? (
+        <ErrorState
+          message="Locations could not be loaded. A location is required to add a machine."
+          onRetry={() => void locationsQuery.refetch()}
         />
-        <FormTextField
-          id="serial"
-          name="serial"
-          label="Serial number"
-          placeholder="BT-2024-0000"
-          required
+      ) : null}
+      {locationsQuery.data && locationsQuery.data.length === 0 ? (
+        <ErrorState
+          title="No active locations"
+          message="Ask an administrator to add a location before registering machines."
         />
-        <FormTextField
-          id="location"
-          name="location"
-          label="Location"
-          placeholder="HQ · Building A"
-          required
+      ) : null}
+      {locationsQuery.data && locationsQuery.data.length > 0 ? (
+        <MachineForm
+          locations={locationsQuery.data}
+          submitLabel="Save machine"
+          isSubmitting={createMutation.isPending}
+          onSubmit={handleSubmit}
+          onCancel={() => navigate('/machines')}
         />
-        <Button type="submit" className="h-10 w-full sm:w-auto">
-          Save machine
-        </Button>
-      </form>
+      ) : null}
     </div>
   )
 }
