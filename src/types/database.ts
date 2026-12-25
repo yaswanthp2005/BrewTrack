@@ -958,6 +958,32 @@ export type Database = {
         Args: Record<string, never>
         Returns: undefined
       }
+      get_dashboard_summary: {
+        Args: Record<string, never>
+        Returns: Json
+      }
+      get_dashboard_attention: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      get_dashboard_upcoming_cleaning: {
+        Args: { p_limit?: number; p_staff_id?: string }
+        Returns: Json
+      }
+      get_dashboard_recent_activity: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      get_dashboard_analytics: {
+        Args: {
+          p_date_from: string
+          p_date_to: string
+          p_location_id?: string
+          p_machine_id?: string
+          p_cleaning_type?: Database['public']['Enums']['cleaning_type']
+        }
+        Returns: Json
+      }
     }
     Enums: {
       cleaning_interval_preset: 'daily' | 'weekly' | 'monthly' | 'custom'

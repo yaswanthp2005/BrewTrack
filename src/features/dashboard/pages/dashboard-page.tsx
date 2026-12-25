@@ -1,252 +1,304 @@
-import { ChevronRight, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { ErrorState } from '@/components/common/error-state'
 import { PageHeader } from '@/components/common/page-header'
 import { PageLoadingSkeleton } from '@/components/common/loading-state'
-import { StatusBadge } from '@/components/common/status-badge'
-import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { formatRoleLabel } from '@/features/auth/lib/roles'
+import { usePermissions } from '@/features/auth/hooks/use-permissions'
+import { AttentionSection } from '@/features/dashboard/components/attention-section'
+import { DashboardAnalyticsPanel } from '@/features/dashboard/components/dashboard-analytics'
 import {
-  useMachineDashboardStats,
-  useRecentlyCleanedMachines,
-  useUpcomingCleaningMachines,
-} from '@/features/machines/hooks/use-machines'
-import { formatMachineDate, formatLocationLabel } from '@/features/machines/lib/machine-format'
-import { deriveMachineBadgeStatus } from '@/features/machines/lib/machine-status'
+  DashboardSection,
+  MetricGrid,
+  MetricTile,
+} from '@/features/dashboard/components/dashboard-section'
+import { RecentActivitySection } from '@/features/dashboard/components/recent-activity-section'
+import { UpcomingCleaningSection } from '@/features/dashboard/components/upcoming-cleaning-section'
+import {
+  isAdminSummary,
+  type DashboardSummary,
+} from '@/features/dashboard/api/dashboard-api'
+import {
+  useDashboardSummary,
+  useEmployeeIssues,
+  useTechnicianWorkload,
+} from '@/features/dashboard/hooks/use-dashboard'
+import { ISSUE_STATUS_LABELS } from '@/features/issues/lib/issue-labels'
+import { formatMachineDate } from '@/features/machines/lib/machine-format'
 import { cn } from '@/lib/utils'
 
 export function DashboardPage() {
   const { profile } = useAuth()
-  const statsQuery = useMachineDashboardStats()
-  const recentQuery = useRecentlyCleanedMachines()
-  const upcomingQuery = useUpcomingCleaningMachines()
+  const { hasPermission } = usePermissions()
+  const summaryQuery = useDashboardSummary()
+  const canViewAnalytics = hasPermission('action:view-analytics')
 
   const greeting = getGreeting()
   const displayName = profile?.full_name?.trim() || profile?.email || 'there'
   const roleLabel = profile ? formatRoleLabel(profile.role) : ''
 
-  if (statsQuery.isLoading) {
+  if (summaryQuery.isLoading) {
     return <PageLoadingSkeleton />
   }
 
-  if (statsQuery.isError) {
+  if (summaryQuery.isError || !summaryQuery.data) {
     return (
       <ErrorState
-        message="Dashboard metrics could not be loaded."
-        onRetry={() => void statsQuery.refetch()}
+        message="Dashboard could not be loaded. Run database/patches/dashboard-analytics.sql in Supabase."
+        onRetry={() => void summaryQuery.refetch()}
       />
     )
   }
 
-  const stats = statsQuery.data!
-  if (!stats) {
-    return <PageLoadingSkeleton />
-  }
+  const summary = summaryQuery.data
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-6">
       <section className="space-y-1">
         <p className="text-muted-foreground text-sm">{greeting}</p>
-        <PageHeader
-          title={displayName}
-          description={roleLabel}
-          className="pb-0"
-          actions={
-            <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
-              <Link to="/settings">Settings</Link>
-            </Button>
-          }
-        />
+        <PageHeader title={displayName} description={roleLabel} className="pb-0" />
       </section>
 
-      <section aria-label="Summary">
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-          <MetricTile label="Total machines" value={stats.total} />
-          <MetricTile label="Operational" value={stats.operational} tone="success" />
-          <MetricTile label="Cleaning due" value={stats.cleaningDue} tone="warning" />
-          <MetricTile
-            label="Under maintenance"
-            value={stats.needsAttention}
-            tone="danger"
-          />
-        </div>
-      </section>
+      <SummaryMetrics summary={summary} />
 
-      <section className="space-y-3" aria-label="Quick actions">
-        <SectionHeading title="Quick actions" />
-        <ul className="grid gap-2 sm:grid-cols-3">
-          <QuickAction
-            href="/scan"
-            label="Scan machine"
-            description="Open the QR scanner for cleaning or lookup"
-          />
-          <QuickAction
-            href="/machines"
-            label="Browse machines"
-            description="Search and filter the full catalogue"
-          />
-          <QuickAction
-            href="/issues"
-            label="Issues"
-            description="Track reported machine problems"
-          />
-        </ul>
-      </section>
+      <QuickActions role={summary.role} />
 
       <Separator />
 
-      <section className="space-y-3" aria-label="Recently cleaned">
-        <div className="flex items-center justify-between gap-2">
-          <SectionHeading title="Recently cleaned" />
-          <Button variant="ghost" size="sm" className="h-8" asChild>
-            <Link to="/machines">
-              View all
-              <ChevronRight className="size-4" />
-            </Link>
-          </Button>
-        </div>
-        {recentQuery.isLoading ? (
-          <p className="text-muted-foreground text-sm">Loading…</p>
-        ) : null}
-        {recentQuery.data && recentQuery.data.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No cleaning logged yet.</p>
-        ) : null}
-        <ul className="divide-border border-border bg-card divide-y rounded-lg border">
-          {(recentQuery.data ?? []).map((machine) => (
-            <li key={machine.id}>
-              <Link
-                to={`/machines/${machine.id}`}
-                className="focus-visible:ring-ring flex min-h-11 items-center justify-between gap-3 px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{machine.name}</p>
-                  <p className="text-muted-foreground truncate text-xs">
-                    {formatLocationLabel(machine.locations.name, {
-                      city: machine.locations.city,
-                      state: machine.locations.state,
-                    })}{' '}
-                    · {formatMachineDate(machine.last_cleaned_at)}
-                  </p>
-                </div>
-                <StatusBadge
-                  status={deriveMachineBadgeStatus(
-                    machine.status,
-                    machine.next_cleaning_at,
-                  )}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {summary.role === 'admin' ? (
+        <>
+          <AttentionSection />
+          <UpcomingCleaningSection />
+          <RecentActivitySection />
+          {canViewAnalytics ? <DashboardAnalyticsPanel /> : null}
+        </>
+      ) : null}
 
-      <section className="space-y-3" aria-label="Upcoming cleaning">
-        <SectionHeading title="Upcoming cleaning" />
-        <ul className="space-y-2">
-          {(upcomingQuery.data ?? []).map((machine) => {
-            const due = machine.next_cleaning_at
-              ? new Date(machine.next_cleaning_at).getTime()
-              : null
-            const isSoon =
-              due !== null && due <= Date.now() + 2 * 24 * 60 * 60 * 1000
-            return (
-              <li
-                key={machine.id}
-                className="border-border bg-card flex items-start gap-3 rounded-lg border p-3"
-              >
-                <div
-                  className={cn(
-                    'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-                    isSoon
-                      ? 'bg-warning/20 text-warning-foreground'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  <Sparkles className="size-4" aria-hidden />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    to={`/machines/${machine.id}`}
-                    className="text-sm font-medium hover:underline"
-                  >
-                    {machine.name}
-                  </Link>
-                  <p className="text-muted-foreground text-xs">
-                    {formatLocationLabel(machine.locations.name, {
-                      city: machine.locations.city,
-                      state: machine.locations.state,
-                    })}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    'shrink-0 text-xs font-medium tabular-nums',
-                    isSoon ? 'text-primary' : 'text-muted-foreground',
-                  )}
-                >
-                  {formatMachineDate(machine.next_cleaning_at)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {summary.role === 'cleaning_staff' ? (
+        <>
+          <UpcomingCleaningSection staffOnly />
+          <RecentActivitySection />
+        </>
+      ) : null}
+
+      {summary.role === 'technician' ? <TechnicianDashboard /> : null}
+
+      {summary.role === 'employee' ? <EmployeeDashboard /> : null}
     </div>
   )
 }
 
-function QuickAction({
-  href,
-  label,
-  description,
-}: {
-  href: string
-  label: string
-  description: string
-}) {
+function SummaryMetrics({ summary }: { summary: DashboardSummary }) {
+  if (isAdminSummary(summary)) {
+    return (
+      <MetricGrid>
+        <MetricTile label="Total machines" value={summary.total_machines} />
+        <MetricTile label="Operational" value={summary.operational} tone="success" />
+        <MetricTile label="Under maintenance" value={summary.under_maintenance} tone="danger" />
+        <MetricTile label="Inactive" value={summary.inactive} />
+        <MetricTile label="Cleaning due today" value={summary.cleaning_due_today} tone="warning" />
+        <MetricTile label="Cleaning overdue" value={summary.cleaning_overdue} tone="danger" />
+        <MetricTile label="Open issues" value={summary.open_issues} />
+        <MetricTile label="Pending maintenance" value={summary.pending_maintenance} />
+      </MetricGrid>
+    )
+  }
+
+  if (summary.role === 'cleaning_staff') {
+    return (
+      <MetricGrid>
+        <MetricTile label="Assigned tasks" value={summary.assigned_tasks} />
+        <MetricTile label="Due today" value={summary.due_today} tone="warning" />
+        <MetricTile label="Overdue" value={summary.overdue} tone="danger" />
+      </MetricGrid>
+    )
+  }
+
+  if (summary.role === 'technician') {
+    return (
+      <MetricGrid>
+        <MetricTile label="Assigned maintenance" value={summary.assigned_maintenance} />
+        <MetricTile label="Open issues" value={summary.open_issues} />
+        <MetricTile label="High priority" value={summary.high_priority} tone="warning" />
+      </MetricGrid>
+    )
+  }
+
   return (
-    <li>
-      <Link
-        to={href}
-        className="border-border bg-card hover:bg-muted/40 focus-visible:ring-ring flex min-h-11 flex-col gap-1 rounded-lg border p-3 text-left outline-none focus-visible:ring-2"
-      >
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-muted-foreground text-xs leading-relaxed">
-          {description}
-        </span>
-      </Link>
-    </li>
+    <MetricGrid>
+      <MetricTile label="Machines (active)" value={summary.total_machines} />
+      <MetricTile label="Your open issues" value={summary.my_open_issues} tone="warning" />
+      <MetricTile label="Issues reported" value={summary.my_issues_total} />
+    </MetricGrid>
   )
 }
 
-function SectionHeading({ title }: { title: string }) {
-  return <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
-}
+function QuickActions({ role }: { role: DashboardSummary['role'] }) {
+  const links =
+    role === 'cleaning_staff'
+      ? [
+          { href: '/scan', label: 'Scan machine', desc: 'Log cleaning from QR' },
+          { href: '/cleaning-logs', label: 'Cleaning logs', desc: 'History' },
+          { href: '/machines', label: 'Machines', desc: 'Fleet list' },
+        ]
+      : role === 'technician'
+        ? [
+            { href: '/maintenance', label: 'Maintenance', desc: 'Your tasks' },
+            { href: '/issues', label: 'Issues', desc: 'Assigned issues' },
+            { href: '/machines', label: 'Machines', desc: 'Machine profiles' },
+          ]
+        : role === 'employee'
+          ? [
+              { href: '/machines', label: 'Machines', desc: 'Browse fleet' },
+              { href: '/issues', label: 'Your issues', desc: 'Reported problems' },
+            ]
+          : [
+              { href: '/scan', label: 'Scan', desc: 'QR workflow' },
+              { href: '/machines', label: 'Machines', desc: 'Manage fleet' },
+              { href: '/issues', label: 'Issues', desc: 'Open issues' },
+            ]
 
-type MetricTileProps = {
-  label: string
-  value: number
-  tone?: 'default' | 'success' | 'warning' | 'danger'
-}
-
-function MetricTile({ label, value, tone = 'default' }: MetricTileProps) {
   return (
-    <article
-      className={cn(
-        'border-border bg-card rounded-lg border px-3 py-2.5',
-        tone === 'success' && 'border-success/20',
-        tone === 'warning' && 'border-warning/25',
-        tone === 'danger' && 'border-destructive/20',
-      )}
-    >
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="text-foreground mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
-        {value}
-      </p>
-    </article>
+    <DashboardSection title="Quick actions">
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {links.map((item) => (
+          <li key={item.href}>
+            <Link
+              to={item.href}
+              className="border-border bg-card hover:bg-muted/40 flex min-h-11 flex-col gap-0.5 rounded-lg border p-3 text-sm"
+            >
+              <span className="font-medium">{item.label}</span>
+              <span className="text-muted-foreground text-xs">{item.desc}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </DashboardSection>
+  )
+}
+
+function TechnicianDashboard() {
+  const query = useTechnicianWorkload()
+
+  if (query.isLoading) return <p className="text-muted-foreground text-sm">Loading tasks…</p>
+  if (query.isError) return <p className="text-destructive text-sm">Unable to load assignments.</p>
+
+  const { maintenance, issues } = query.data!
+
+  return (
+    <div className="space-y-4">
+      <DashboardSection title="Your maintenance" href="/maintenance">
+        {maintenance.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No pending maintenance assigned.</p>
+        ) : (
+          <TaskList
+            items={maintenance.map((t) => ({
+              id: t.id,
+              href: '/maintenance',
+              title: t.title,
+              subtitle:
+                typeof t.machines === 'object' && t.machines && 'name' in t.machines
+                  ? String(t.machines.name)
+                  : '',
+              meta: t.due_date ? formatMachineDate(t.due_date) : t.status,
+            }))}
+          />
+        )}
+      </DashboardSection>
+      <DashboardSection title="Your issues" href="/issues">
+        {issues.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No open issues assigned.</p>
+        ) : (
+          <TaskList
+            items={issues.map((i) => ({
+              id: i.id,
+              href: `/issues/${i.id}`,
+              title: i.title,
+              subtitle:
+                typeof i.machines === 'object' && i.machines && 'name' in i.machines
+                  ? String(i.machines.name)
+                  : '',
+              meta: i.priority,
+            }))}
+          />
+        )}
+      </DashboardSection>
+      <RecentActivitySection />
+    </div>
+  )
+}
+
+function EmployeeDashboard() {
+  const issuesQuery = useEmployeeIssues()
+
+  return (
+    <div className="space-y-4">
+      <DashboardSection title="Machines" href="/machines">
+        <p className="text-muted-foreground text-sm">
+          Browse machine profiles, codes, and locations from the machines list.
+        </p>
+      </DashboardSection>
+      <DashboardSection title="Your reported issues" href="/issues">
+        {issuesQuery.isLoading ? (
+          <p className="text-muted-foreground text-sm">Loading…</p>
+        ) : null}
+        {(issuesQuery.data ?? []).length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            You have not reported any issues yet.
+          </p>
+        ) : (
+          <ul className="divide-border border-border bg-card divide-y rounded-lg border text-sm">
+            {(issuesQuery.data ?? []).map((issue) => (
+              <li key={issue.id} className="px-3 py-2.5">
+                <Link className="font-medium hover:underline" to={`/issues/${issue.id}`}>
+                  {issue.title}
+                </Link>
+                <p className="text-muted-foreground text-xs">
+                  {typeof issue.machines === 'object' &&
+                  issue.machines &&
+                  'name' in issue.machines
+                    ? String(issue.machines.name)
+                    : 'Machine'}{' '}
+                  · {formatMachineDate(issue.created_at)}
+                </p>
+                <Badge variant="outline" className="mt-1 text-[0.65rem]">
+                  {ISSUE_STATUS_LABELS[issue.status]}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DashboardSection>
+    </div>
+  )
+}
+
+function TaskList({
+  items,
+}: {
+  items: { id: string; href: string; title: string; subtitle: string; meta: string }[]
+}) {
+  return (
+    <ul className="divide-border border-border bg-card divide-y rounded-lg border text-sm">
+      {items.map((item) => (
+        <li key={item.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
+          <div className="min-w-0">
+            <Link to={item.href} className="font-medium hover:underline">
+              {item.title}
+            </Link>
+            {item.subtitle ? (
+              <p className="text-muted-foreground truncate text-xs">{item.subtitle}</p>
+            ) : null}
+          </div>
+          <span className={cn('text-muted-foreground shrink-0 text-xs capitalize')}>
+            {item.meta.replace('_', ' ')}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
