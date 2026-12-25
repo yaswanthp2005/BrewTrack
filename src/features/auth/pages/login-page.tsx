@@ -1,20 +1,63 @@
 import { Coffee } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { useAuth } from '@/features/auth/hooks/use-auth'
 import { FormTextField } from '@/components/common/form-field'
 import { Button } from '@/components/ui/button'
 
+type LoginLocationState = {
+  redirectTo?: string
+  reason?: string
+}
+
 export function LoginPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { signIn, errorMessage, clearError, isAuthenticated } = useAuth()
+  const state = (location.state ?? {}) as LoginLocationState
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(event: FormEvent) {
+  useEffect(() => {
+    if (state.reason === 'inactive') {
+      toast.error('Account deactivated', {
+        description: 'Contact your administrator for access.',
+      })
+    }
+  }, [state.reason])
+
+  useEffect(() => {
+    if (errorMessage) {
+      toast.error(errorMessage)
+      clearError()
+    }
+  }, [errorMessage, clearError])
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(state.redirectTo ?? '/dashboard', { replace: true })
+    }
+  }, [isAuthenticated, navigate, state.redirectTo])
+
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    toast.message('Sign-in is not connected yet', {
-      description: 'Auth will use Supabase in a future milestone.',
-    })
+    setSubmitting(true)
+    const result = await signIn(email, password)
+    setSubmitting(false)
+
+    if (!result.ok) {
+      if (result.message) {
+        toast.error(result.message)
+      }
+      return
+    }
+
+    toast.success('Signed in')
+    navigate(state.redirectTo ?? '/dashboard', { replace: true })
   }
 
   return (
@@ -43,17 +86,21 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" className="h-10 w-full">
-            Sign in
+          <div className="text-right">
+            <Link
+              to="/forgot-password"
+              className="text-primary text-sm font-medium hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <Button type="submit" className="h-10 w-full" disabled={submitting}>
+            {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
-        <p className="text-muted-foreground mt-6 text-center text-xs">
-          <Link
-            to="/dashboard"
-            className="text-primary font-medium hover:underline"
-          >
-            Continue to app preview
-          </Link>
+        <p className="text-muted-foreground mt-8 text-center text-xs leading-relaxed">
+          BrewTrack is for invited company accounts only. Ask an administrator to
+          provision your access.
         </p>
       </div>
     </div>

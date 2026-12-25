@@ -1,11 +1,25 @@
-import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
 
+type ShellLocationState = {
+  unauthorized?: boolean
+}
+
 export function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const location = useLocation()
+
+  useEffect(() => {
+    const state = location.state as ShellLocationState | null
+    if (state?.unauthorized) {
+      toast.error('You do not have access to that page.')
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state])
 
   return (
     <div className="bg-background flex min-h-svh w-full overflow-x-hidden">

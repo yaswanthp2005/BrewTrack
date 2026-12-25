@@ -3,6 +3,10 @@
 -- =============================================================================
 -- Dashboard → SQL Editor → New query → paste → Run
 -- Keys: Settings → API Keys → Project URL + publishable (sb_publishable_...) key
+-- Auth (dashboard): Authentication → Providers → disable public sign-up; invite
+--   users via Authentication → Users → Invite user (admins assign role in profiles).
+-- App redirect URL: Site URL / Redirect URLs must include your app origin and
+--   /update-password for password reset links.
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

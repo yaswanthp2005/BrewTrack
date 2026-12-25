@@ -14,6 +14,13 @@ export function getSupabase(): SupabaseClient<Database> {
     client = createClient<Database>(
       env.VITE_SUPABASE_URL,
       getSupabasePublishableKey(env),
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      },
     )
   }
   return client

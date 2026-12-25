@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { Toaster } from 'sonner'
 
+import { AuthProvider } from '@/features/auth/context/auth-context'
 import { router } from '@/routes/router'
 
 type AppProvidersProps = {
@@ -28,7 +29,7 @@ export function AppProviders({ children }: AppProvidersProps) {
   if (children) {
     return (
       <QueryClientProvider client={queryClient}>
-        {children}
+        <AuthProvider>{children}</AuthProvider>
         <Toaster richColors position="top-center" closeButton />
       </QueryClientProvider>
     )
@@ -36,7 +37,9 @@ export function AppProviders({ children }: AppProvidersProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
       <Toaster richColors position="top-center" closeButton />
     </QueryClientProvider>
   )

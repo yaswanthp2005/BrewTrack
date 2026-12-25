@@ -1,10 +1,18 @@
 import { Link, useLocation } from 'react-router-dom'
 
-import { mobileNavItems, isNavActive } from '@/config/navigation'
+import { getMobileNavItemsForRole, isNavActive } from '@/config/navigation'
+import { useAuth } from '@/features/auth/hooks/use-auth'
 import { cn } from '@/lib/utils'
 
 export function BottomNav() {
   const { pathname } = useLocation()
+  const { role } = useAuth()
+
+  if (!role) {
+    return null
+  }
+
+  const mobileNavItems = getMobileNavItemsForRole(role)
 
   return (
     <nav

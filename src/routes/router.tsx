@@ -1,7 +1,16 @@
+import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/app-shell'
+import { GuestRoute } from '@/features/auth/components/guest-route'
+import {
+  ProtectedRoute,
+  RequirePermission,
+  RoleRoute,
+} from '@/features/auth/components/protected-route'
+import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
+import { UpdatePasswordPage } from '@/features/auth/pages/update-password-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { MachineDetailPage } from '@/features/machines/pages/machine-detail-page'
 import { MachineNewPage } from '@/features/machines/pages/machine-new-page'
@@ -17,63 +26,94 @@ import {
   Wrench,
 } from 'lucide-react'
 
+function withRole(element: ReactNode) {
+  return <RoleRoute>{element}</RoleRoute>
+}
+
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <GuestRoute>
+        <LoginPage />
+      </GuestRoute>
+    ),
+  },
+  {
+    path: '/forgot-password',
+    element: (
+      <GuestRoute>
+        <ForgotPasswordPage />
+      </GuestRoute>
+    ),
+  },
+  {
+    path: '/update-password',
+    element: <UpdatePasswordPage />,
   },
   {
     path: '/',
-    element: <AppShell />,
+    element: (
+      <ProtectedRoute>
+        <AppShell />
+      </ProtectedRoute>
+    ),
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'machines', element: <MachinesListPage /> },
-      { path: 'machines/new', element: <MachineNewPage /> },
-      { path: 'machines/:id', element: <MachineDetailPage /> },
-      { path: 'scan', element: <ScanPage /> },
+      { path: 'dashboard', element: withRole(<DashboardPage />) },
+      { path: 'machines', element: withRole(<MachinesListPage />) },
+      {
+        path: 'machines/new',
+        element: (
+          <RequirePermission permission="route:machines-manage">
+            <MachineNewPage />
+          </RequirePermission>
+        ),
+      },
+      { path: 'machines/:id', element: withRole(<MachineDetailPage />) },
+      { path: 'scan', element: withRole(<ScanPage />) },
       {
         path: 'cleaning-logs',
-        element: (
+        element: withRole(
           <SectionPlaceholder
             title="Cleaning logs"
             description="History of completed cleaning across machines."
             icon={ClipboardList}
-          />
+          />,
         ),
       },
       {
         path: 'maintenance',
-        element: (
+        element: withRole(
           <SectionPlaceholder
             title="Maintenance"
             description="Scheduled service and maintenance records."
             icon={Wrench}
-          />
+          />,
         ),
       },
       {
         path: 'issues',
-        element: (
+        element: withRole(
           <SectionPlaceholder
             title="Issues"
             description="Open machine issues and resolution tracking."
             icon={AlertCircle}
-          />
+          />,
         ),
       },
       {
         path: 'locations',
-        element: (
+        element: withRole(
           <SectionPlaceholder
             title="Locations"
             description="Sites and buildings where machines are installed."
             icon={MapPin}
-          />
+          />,
         ),
       },
-      { path: 'profile', element: <ProfilePage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { path: 'profile', element: withRole(<ProfilePage />) },
+      { path: 'settings', element: withRole(<SettingsPage />) },
       { path: '*', element: <Navigate to="/dashboard" replace /> },
     ],
   },

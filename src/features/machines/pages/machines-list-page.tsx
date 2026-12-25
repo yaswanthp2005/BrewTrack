@@ -8,6 +8,7 @@ import { SearchInput } from '@/components/common/search-input'
 import { StatusBadge } from '@/components/common/status-badge'
 import type { MachineStatus } from '@/components/common/status-badge'
 import { Button } from '@/components/ui/button'
+import { usePermissions } from '@/features/auth/hooks/use-permissions'
 import { sampleMachines } from '@/features/machines/data/sample-machines'
 
 type StatusFilter = 'all' | MachineStatus
@@ -22,6 +23,8 @@ const filterOptions: { value: StatusFilter; label: string }[] = [
 ]
 
 export function MachinesListPage() {
+  const { hasPermission } = usePermissions()
+  const canAddMachine = hasPermission('route:machines-manage')
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
 
@@ -43,12 +46,14 @@ export function MachinesListPage() {
         title="Machines"
         description="Fleet overview across assigned locations."
         actions={
-          <Button size="sm" asChild>
-            <Link to="/machines/new">
-              <Plus className="size-4" />
-              Add
-            </Link>
-          </Button>
+          canAddMachine ? (
+            <Button size="sm" asChild>
+              <Link to="/machines/new">
+                <Plus className="size-4" />
+                Add
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
       <div className="space-y-3">

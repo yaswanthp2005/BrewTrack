@@ -1,7 +1,8 @@
 import { Coffee, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
-import { isNavActive, sidebarSections } from '@/config/navigation'
+import { getSidebarSectionsForRole, isNavActive } from '@/config/navigation'
+import { useAuth } from '@/features/auth/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,13 @@ type AppSidebarProps = {
 
 export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
   const { pathname } = useLocation()
+  const { role } = useAuth()
+
+  if (!role) {
+    return null
+  }
+
+  const sections = getSidebarSectionsForRole(role)
 
   return (
     <aside
@@ -50,7 +58,7 @@ export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
       </div>
 
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto p-2">
-        {sidebarSections.map((section) => (
+        {sections.map((section) => (
           <div key={section.label} className="space-y-1">
             {!collapsed ? (
               <p className="text-muted-foreground px-2 text-[0.65rem] font-medium tracking-wide uppercase">
