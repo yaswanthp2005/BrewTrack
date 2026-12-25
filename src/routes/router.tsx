@@ -23,8 +23,10 @@ import { ScanResolvePage } from '@/features/scan/pages/scan-resolve-page'
 import { CleaningLogsPage } from '@/features/cleaning/pages/cleaning-logs-page'
 import { MachineCleaningPage } from '@/features/cleaning/pages/machine-cleaning-page'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
-import { SectionPlaceholder } from '@/components/common/section-placeholder'
-import { AlertCircle, Wrench } from 'lucide-react'
+import { IssuesListPage } from '@/features/issues/pages/issues-list-page'
+import { IssueDetailPage } from '@/features/issues/pages/issue-detail-page'
+import { ReportIssuePage } from '@/features/issues/pages/report-issue-page'
+import { MaintenancePage } from '@/features/maintenance/pages/maintenance-page'
 
 function withRole(element: ReactNode) {
   return <RoleRoute>{element}</RoleRoute>
@@ -86,30 +88,21 @@ export const router = createBrowserRouter([
           </RequirePermission>
         ),
       },
+      {
+        path: 'machines/:id/report-issue',
+        element: (
+          <RequirePermission permission="action:report-issues">
+            <ReportIssuePage />
+          </RequirePermission>
+        ),
+      },
       { path: 'machines/:id', element: withRole(<MachineDetailPage />) },
       { path: 'scan/:machineCode', element: withRole(<ScanResolvePage />) },
       { path: 'scan', element: withRole(<ScanPage />) },
       { path: 'cleaning-logs', element: withRole(<CleaningLogsPage />) },
-      {
-        path: 'maintenance',
-        element: withRole(
-          <SectionPlaceholder
-            title="Maintenance"
-            description="Scheduled service and maintenance records."
-            icon={Wrench}
-          />,
-        ),
-      },
-      {
-        path: 'issues',
-        element: withRole(
-          <SectionPlaceholder
-            title="Issues"
-            description="Open machine issues and resolution tracking."
-            icon={AlertCircle}
-          />,
-        ),
-      },
+      { path: 'maintenance', element: withRole(<MaintenancePage />) },
+      { path: 'issues', element: withRole(<IssuesListPage />) },
+      { path: 'issues/:id', element: withRole(<IssueDetailPage />) },
       { path: 'locations', element: withRole(<LocationsPage />) },
       { path: 'profile', element: withRole(<ProfilePage />) },
       { path: 'settings', element: withRole(<SettingsPage />) },

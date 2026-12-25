@@ -1,6 +1,6 @@
-import { ArrowLeft, PenLine, Sparkles, Wrench } from 'lucide-react'
+import { ArrowLeft, PenLine, Sparkles, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -21,12 +21,12 @@ import {
 import { getCleaningTypeLabel } from '@/features/cleaning/lib/cleaning-types'
 import type { CleaningType } from '@/features/cleaning/lib/cleaning-types'
 import { MachineQrPanel } from '@/features/machines/components/machine-qr-panel'
-import { ReportIssueDialog } from '@/features/machines/components/report-issue-dialog'
+import { MachineTimeline } from '@/features/machines/components/machine-timeline'
+import { ISSUE_STATUS_LABELS } from '@/features/issues/lib/issue-labels'
 import {
   useMachine,
   useMachineCleaningLogs,
   useMachineIssues,
-  useMachineMaintenance,
 } from '@/features/machines/hooks/use-machines'
 import { formatMachineDate, formatLocationLabel } from '@/features/machines/lib/machine-format'
 import {
@@ -44,12 +44,9 @@ export function MachineDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const { hasPermission } = usePermissions()
-  const [issueOpen, setIssueOpen] = useState(false)
-
   const machineQuery = useMachine(id)
   const schedulesQuery = useMachineCleaningSchedules(id)
   const cleaningQuery = useMachineCleaningLogs(id)
-  const maintenanceQuery = useMachineMaintenance(id)
   const issuesQuery = useMachineIssues(id)
 
   const canRecordCleaning = hasPermission('action:submit-cleaning')
@@ -127,12 +124,22 @@ export function MachineDetailPage() {
         }
       />
 
-      {state?.fromScan && canRecordCleaning ? (
-        <div className="border-primary/30 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
-          Machine identified.{' '}
-          <Link className="text-primary font-medium underline" to={`/machines/${id}/clean`}>
-            Log cleaning now
-          </Link>
+      {state?.fromScan && (canRecordCleaning || canReportIssue) ? (
+        <div className="border-primary/30 bg-primary/5 flex flex-wrap gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm">
+          <span>Machine identified.</span>
+          {canRecordCleaning ? (
+            <Link className="text-primary font-medium underline" to={`/machines/${id}/clean`}>
+              Log cleaning
+            </Link>
+          ) : null}
+          {canReportIssue ? (
+            <Link
+              className="text-primary font-medium underline"
+              to={`/machines/${id}/report-issue`}
+            >
+              Report issue
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
@@ -146,8 +153,8 @@ export function MachineDetailPage() {
           </Button>
         ) : null}
         {canReportIssue ? (
-          <Button size="sm" variant="outline" onClick={() => setIssueOpen(true)}>
-            Report issue
+          <Button size="sm" variant="outline" asChild>
+            <Link to={`/machines/${machine.id}/report-issue`}>Report issue</Link>
           </Button>
         ) : null}
         {canViewMaintenance ? (
@@ -217,6 +224,11 @@ export function MachineDetailPage() {
 
       <Separator />
 
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold tracking-tight">Activity timeline</h2>
+        <MachineTimeline machineId={machine.id} />
+      </section>
+
       <HistorySection
         title="Cleaning history"
         loading={cleaningQuery.isLoading}
@@ -247,35 +259,23 @@ export function MachineDetailPage() {
       </HistorySection>
 
       <HistorySection
-        title="Maintenance history"
-        icon={Wrench}
-        loading={maintenanceQuery.isLoading}
-        error={maintenanceQuery.isError}
-        empty="No maintenance records yet."
-        items={(maintenanceQuery.data ?? []).map((record) => ({
-          id: record.id,
-          primary: record.service_type,
-          secondary: formatMachineDate(record.serviced_at),
-        }))}
-      />
-
-      <HistorySection
-        title="Reported issues"
+        title="Open issues"
         loading={issuesQuery.isLoading}
         error={issuesQuery.isError}
         empty="No issues reported for this machine."
+        footer={
+          hasPermission('route:issues') ? (
+            <Button variant="link" size="sm" className="h-auto px-0" asChild>
+              <Link to="/issues">View all issues</Link>
+            </Button>
+          ) : null
+        }
         items={(issuesQuery.data ?? []).map((issue) => ({
           id: issue.id,
           primary: issue.title,
-          secondary: `${issue.status.replace('_', ' ')} · ${formatMachineDate(issue.created_at)}`,
+          secondary: `${ISSUE_STATUS_LABELS[issue.status]} · ${formatMachineDate(issue.created_at)}`,
+          href: `/issues/${issue.id}`,
         }))}
-      />
-
-      <ReportIssueDialog
-        machineId={machine.id}
-        machineName={machine.name}
-        open={issueOpen}
-        onOpenChange={setIssueOpen}
       />
     </div>
   )
@@ -307,11 +307,11 @@ function HistorySection({
   footer,
 }: {
   title: string
-  icon?: typeof Wrench
+  icon?: LucideIcon
   loading: boolean
   error: boolean
   empty: string
-  items?: { id: string; primary: string; secondary: string }[]
+  items?: { id: string; primary: string; secondary: string; href?: string }[]
   children?: ReactNode
   footer?: ReactNode
 }) {
@@ -335,7 +335,13 @@ function HistorySection({
               key={item.id}
               className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
             >
-              <span className="font-medium">{item.primary}</span>
+              {item.href ? (
+                <Link className="font-medium text-primary underline" to={item.href}>
+                  {item.primary}
+                </Link>
+              ) : (
+                <span className="font-medium">{item.primary}</span>
+              )}
               <span className="text-muted-foreground text-xs">{item.secondary}</span>
             </li>
           ))}

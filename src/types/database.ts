@@ -244,6 +244,51 @@ export type Database = {
           },
         ]
       }
+      issue_activities: {
+        Row: {
+          id: string
+          issue_id: string
+          actor_id: string | null
+          activity_type: string
+          message: string | null
+          metadata: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          issue_id: string
+          actor_id?: string | null
+          activity_type: string
+          message?: string | null
+          metadata?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          issue_id?: string
+          actor_id?: string | null
+          activity_type?: string
+          message?: string | null
+          metadata?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'issue_activities_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'issue_activities_issue_id_fkey'
+            columns: ['issue_id']
+            isOneToOne: false
+            referencedRelation: 'issues'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       issues: {
         Row: {
           id: string
@@ -255,6 +300,7 @@ export type Database = {
           priority: Database['public']['Enums']['task_priority']
           status: Database['public']['Enums']['issue_status']
           resolved_at: string | null
+          reported_at: string
           created_at: string
           updated_at: string
         }
@@ -268,6 +314,7 @@ export type Database = {
           priority?: Database['public']['Enums']['task_priority']
           status?: Database['public']['Enums']['issue_status']
           resolved_at?: string | null
+          reported_at?: string
           created_at?: string
           updated_at?: string
         }
@@ -281,6 +328,7 @@ export type Database = {
           priority?: Database['public']['Enums']['task_priority']
           status?: Database['public']['Enums']['issue_status']
           resolved_at?: string | null
+          reported_at?: string
           created_at?: string
           updated_at?: string
         }
@@ -437,6 +485,97 @@ export type Database = {
           },
         ]
       }
+      machine_downtime_events: {
+        Row: {
+          id: string
+          machine_id: string
+          started_at: string
+          ended_at: string | null
+          reason: string
+          issue_id: string | null
+          maintenance_task_id: string | null
+          started_by: string | null
+          ended_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          started_at?: string
+          ended_at?: string | null
+          reason: string
+          issue_id?: string | null
+          maintenance_task_id?: string | null
+          started_by?: string | null
+          ended_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          started_at?: string
+          ended_at?: string | null
+          reason?: string
+          issue_id?: string | null
+          maintenance_task_id?: string | null
+          started_by?: string | null
+          ended_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'machine_downtime_events_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      machine_status_events: {
+        Row: {
+          id: string
+          machine_id: string
+          previous_status: Database['public']['Enums']['machine_status'] | null
+          new_status: Database['public']['Enums']['machine_status']
+          note: string | null
+          changed_by: string | null
+          issue_id: string | null
+          maintenance_task_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          previous_status?: Database['public']['Enums']['machine_status'] | null
+          new_status: Database['public']['Enums']['machine_status']
+          note?: string | null
+          changed_by?: string | null
+          issue_id?: string | null
+          maintenance_task_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          previous_status?: Database['public']['Enums']['machine_status'] | null
+          new_status?: Database['public']['Enums']['machine_status']
+          note?: string | null
+          changed_by?: string | null
+          issue_id?: string | null
+          maintenance_task_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'machine_status_events_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       maintenance_records: {
         Row: {
           id: string
@@ -447,6 +586,8 @@ export type Database = {
           description: string | null
           serviced_at: string
           cost: number | null
+          parts_replaced: string | null
+          service_provider: string | null
           created_at: string
         }
         Insert: {
@@ -458,6 +599,8 @@ export type Database = {
           description?: string | null
           serviced_at?: string
           cost?: number | null
+          parts_replaced?: string | null
+          service_provider?: string | null
           created_at?: string
         }
         Update: {
@@ -469,6 +612,8 @@ export type Database = {
           description?: string | null
           serviced_at?: string
           cost?: number | null
+          parts_replaced?: string | null
+          service_provider?: string | null
           created_at?: string
         }
         Relationships: [
@@ -667,6 +812,25 @@ export type Database = {
       is_cleaning_staff: { Args: Record<string, never>; Returns: boolean }
       is_employee: { Args: Record<string, never>; Returns: boolean }
       is_technician: { Args: Record<string, never>; Returns: boolean }
+      log_issue_activity: {
+        Args: {
+          p_issue_id: string
+          p_type: string
+          p_message?: string
+          p_metadata?: Json
+        }
+        Returns: string
+      }
+      set_machine_operational_status: {
+        Args: {
+          p_machine_id: string
+          p_status: Database['public']['Enums']['machine_status']
+          p_note?: string
+          p_issue_id?: string
+          p_maintenance_task_id?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       cleaning_type: 'routine' | 'deep' | 'descale' | 'sanitation' | 'other'

@@ -50,22 +50,3 @@ export const machineFormSchema = z.object({
 })
 
 export type MachineFormValues = z.infer<typeof machineFormSchema>
-
-export const reportIssueSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(3, 'Describe the issue in at least 3 characters.')
-    .max(120, 'Title is too long.'),
-  description: z
-    .string()
-    .trim()
-    .max(2000, 'Description is too long.')
-    .optional()
-    .or(z.literal('')),
-  priority: z.enum(['low', 'medium', 'high', 'urgent'], {
-    message: 'Select a priority.',
-  }),
-})
-
-export type ReportIssueFormValues = z.infer<typeof reportIssueSchema>

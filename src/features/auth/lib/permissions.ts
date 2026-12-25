@@ -95,6 +95,15 @@ export function permissionForPath(pathname: string): Permission | null {
   if (pathname === '/machines/new') {
     return 'route:machines-manage'
   }
+  if (/^\/machines\/[^/]+\/clean$/.test(pathname)) {
+    return 'route:machines'
+  }
+  if (/^\/machines\/[^/]+\/report-issue$/.test(pathname)) {
+    return 'action:report-issues'
+  }
+  if (/^\/machines\/[^/]+\/edit$/.test(pathname)) {
+    return 'route:machines-manage'
+  }
   if (pathname === '/machines' || /^\/machines\/[^/]+$/.test(pathname)) {
     return 'route:machines'
   }

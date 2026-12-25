@@ -286,34 +286,6 @@ export async function updateMachine(
   return data as MachineWithRelations
 }
 
-export async function reportMachineIssue(input: {
-  machineId: string
-  title: string
-  description?: string
-  priority: Database['public']['Enums']['task_priority']
-}): Promise<void> {
-  const supabase = getSupabase()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    throw new Error('You must be signed in to report an issue.')
-  }
-
-  const { error } = await supabase.from('issues').insert({
-    machine_id: input.machineId,
-    reported_by: user.id,
-    title: input.title.trim(),
-    description: input.description?.trim() || null,
-    priority: input.priority,
-  })
-
-  if (error) {
-    throw new Error(toUserDbMessage(error, 'Unable to submit the issue.'))
-  }
-}
-
 export type CleaningLogRow = Database['public']['Tables']['cleaning_logs']['Row'] & {
   profiles: { full_name: string | null; email: string } | null
   cleaning_log_items: {
