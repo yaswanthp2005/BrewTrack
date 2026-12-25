@@ -27,6 +27,8 @@ import { IssuesListPage } from '@/features/issues/pages/issues-list-page'
 import { IssueDetailPage } from '@/features/issues/pages/issue-detail-page'
 import { ReportIssuePage } from '@/features/issues/pages/report-issue-page'
 import { MaintenancePage } from '@/features/maintenance/pages/maintenance-page'
+import { NotificationsPage } from '@/features/notifications/pages/notifications-page'
+import { CleaningSchedulesPage } from '@/features/cleaning/pages/cleaning-schedules-page'
 
 function withRole(element: ReactNode) {
   return <RoleRoute>{element}</RoleRoute>
@@ -103,6 +105,15 @@ export const router = createBrowserRouter([
       { path: 'maintenance', element: withRole(<MaintenancePage />) },
       { path: 'issues', element: withRole(<IssuesListPage />) },
       { path: 'issues/:id', element: withRole(<IssueDetailPage />) },
+      { path: 'notifications', element: withRole(<NotificationsPage />) },
+      {
+        path: 'cleaning-schedules',
+        element: (
+          <RequirePermission permission="action:manage-schedules">
+            <CleaningSchedulesPage />
+          </RequirePermission>
+        ),
+      },
       { path: 'locations', element: withRole(<LocationsPage />) },
       { path: 'profile', element: withRole(<ProfilePage />) },
       { path: 'settings', element: withRole(<SettingsPage />) },

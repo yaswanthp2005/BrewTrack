@@ -1,6 +1,8 @@
 import type { CleaningLogsFilter } from '@/features/cleaning/lib/cleaning-schemas'
 import { CLEANING_LOGS_PAGE_SIZE } from '@/features/cleaning/lib/cleaning-schemas'
 import type { CleaningType } from '@/features/cleaning/lib/cleaning-types'
+import type { CleaningIntervalPreset } from '@/features/cleaning/lib/interval-presets'
+import type { Database } from '@/types/database'
 import { getSupabase } from '@/lib/supabase'
 import { toUserDbMessage } from '@/lib/supabase/errors'
 import type { Tables } from '@/types/database'
@@ -32,8 +34,20 @@ export type MachineCleaningSchedule = {
   machine_id: string
   cleaning_type: CleaningType
   interval_days: number
+  interval_preset?: string
+  assigned_staff_id?: string | null
+  reminder_days_before?: number
   last_cleaned_at: string | null
   next_due_at: string | null
+}
+
+export type ModelCleaningDefault = {
+  machine_model_id: string
+  cleaning_type: CleaningType
+  interval_preset: string
+  interval_days: number
+  reminder_days_before: number
+  is_enabled: boolean
 }
 
 const logListSelect = `
@@ -306,6 +320,82 @@ export async function deleteChecklistItemAdmin(id: string): Promise<void> {
   if (error) {
     throw new Error(toUserDbMessage(error, 'Unable to delete checklist item.'))
   }
+}
+
+export async function fetchModelCleaningDefaults(
+  modelId: string,
+): Promise<ModelCleaningDefault[]> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machine_model_cleaning_defaults')
+    .select('*')
+    .eq('machine_model_id', modelId)
+
+  if (error) {
+    if (error.code === '42P01') return []
+    throw new Error(toUserDbMessage(error, 'Unable to load model defaults.'))
+  }
+  return (data ?? []) as ModelCleaningDefault[]
+}
+
+export async function saveModelCleaningDefault(input: {
+  modelId: string
+  cleaningType: CleaningType
+  preset: CleaningIntervalPreset
+  intervalDays?: number
+  reminderDaysBefore: number
+  isEnabled: boolean
+}): Promise<void> {
+  const supabase = getSupabase()
+  const { error } = await supabase.rpc('admin_save_model_cleaning_default', {
+    p_model_id: input.modelId,
+    p_cleaning_type: input.cleaningType,
+    p_preset: input.preset as Database['public']['Enums']['cleaning_interval_preset'],
+    p_interval_days: input.intervalDays,
+    p_reminder_days_before: input.reminderDaysBefore,
+    p_is_enabled: input.isEnabled,
+  })
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to save model default.'))
+  }
+}
+
+export async function saveMachineCleaningScheduleAdmin(input: {
+  machineId: string
+  cleaningType: CleaningType
+  preset: CleaningIntervalPreset
+  intervalDays?: number
+  nextDueAt?: string | null
+  assignedStaffId?: string | null
+  reminderDaysBefore: number
+}): Promise<void> {
+  const supabase = getSupabase()
+  const { error } = await supabase.rpc('admin_save_machine_cleaning_schedule', {
+    p_machine_id: input.machineId,
+    p_cleaning_type: input.cleaningType,
+    p_preset: input.preset as Database['public']['Enums']['cleaning_interval_preset'],
+    p_interval_days: input.intervalDays,
+    p_next_due_at: input.nextDueAt ?? undefined,
+    p_assigned_staff_id: input.assignedStaffId ?? undefined,
+    p_reminder_days_before: input.reminderDaysBefore,
+  })
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to save machine schedule.'))
+  }
+}
+
+export async function fetchCleaningStaffProfiles() {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, email')
+    .eq('role', 'cleaning_staff')
+    .eq('is_active', true)
+    .order('full_name')
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to load cleaning staff.'))
+  }
+  return data ?? []
 }
 
 export async function fetchAllChecklistsAdmin(): Promise<CleaningChecklistItem[]> {

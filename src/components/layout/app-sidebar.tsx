@@ -1,4 +1,6 @@
 import { Coffee, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+
+import { NotificationBell } from '@/components/layout/notification-bell'
 import { Link, useLocation } from 'react-router-dom'
 
 import { getSidebarSectionsForRole, isNavActive } from '@/config/navigation'
@@ -44,17 +46,20 @@ export function AppSidebar({ collapsed, onToggleCollapsed }: AppSidebarProps) {
             <span className="text-sm font-semibold tracking-tight">BrewTrack</span>
           ) : null}
         </Link>
-        {!collapsed ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onToggleCollapsed}
-            aria-label="Collapse sidebar"
-          >
-            <PanelLeftClose className="size-4" />
-          </Button>
-        ) : null}
+        <div className="flex items-center gap-1">
+          {!collapsed ? <NotificationBell /> : null}
+          {!collapsed ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onToggleCollapsed}
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeftClose className="size-4" />
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto p-2">

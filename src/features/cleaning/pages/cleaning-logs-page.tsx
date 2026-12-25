@@ -87,6 +87,13 @@ export function CleaningLogsPage() {
       <PageHeader
         title="Cleaning history"
         description="Completed cleaning logs across your fleet."
+        actions={
+          isAdmin ? (
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/cleaning-schedules">Schedules</Link>
+            </Button>
+          ) : undefined
+        }
       />
 
       <div className="grid gap-3">

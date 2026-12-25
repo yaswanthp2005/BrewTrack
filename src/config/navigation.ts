@@ -6,6 +6,7 @@ import {
   Home,
   MapPin,
   QrCode,
+  Bell,
   Settings,
   User,
   Wrench,
@@ -77,6 +78,12 @@ const operationsItems: NavItem[] = [
 ]
 
 const accountItems: NavItem[] = [
+  {
+    title: 'Notifications',
+    href: '/notifications',
+    icon: Bell,
+    permission: 'route:notifications',
+  },
   {
     title: 'Profile',
     href: '/profile',

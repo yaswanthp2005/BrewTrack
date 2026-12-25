@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
+import { NotificationBell } from '@/components/layout/notification-bell'
 import { cn } from '@/lib/utils'
 
 type ShellLocationState = {
@@ -45,6 +46,11 @@ export function AppShell() {
                 : 'max-w-lg px-4 py-5 md:max-w-3xl md:px-8 md:py-8 lg:max-w-4xl',
             )}
           >
+            {!isFullscreenScan ? (
+              <div className="mb-3 flex justify-end md:hidden">
+                <NotificationBell />
+              </div>
+            ) : null}
             <Outlet />
           </div>
         </div>

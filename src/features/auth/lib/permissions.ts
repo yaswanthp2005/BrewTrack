@@ -12,6 +12,7 @@ export type Permission =
   | 'route:locations'
   | 'route:profile'
   | 'route:settings'
+  | 'route:notifications'
   | 'action:submit-cleaning'
   | 'action:upload-cleaning-photos'
   | 'action:manage-users'
@@ -34,6 +35,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'route:locations',
     'route:profile',
     'route:settings',
+    'route:notifications',
     'action:submit-cleaning',
     'action:upload-cleaning-photos',
     'action:manage-users',
@@ -51,6 +53,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'route:cleaning-logs',
     'route:profile',
     'route:settings',
+    'route:notifications',
     'action:submit-cleaning',
     'action:upload-cleaning-photos',
   ]),
@@ -61,6 +64,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'route:issues',
     'route:profile',
     'route:settings',
+    'route:notifications',
     'action:update-assigned-maintenance',
     'action:add-maintenance-records',
     'action:resolve-assigned-issues',
@@ -72,6 +76,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'route:issues',
     'route:profile',
     'route:settings',
+    'route:notifications',
     'action:report-issues',
   ]),
 }
@@ -127,6 +132,12 @@ export function permissionForPath(pathname: string): Permission | null {
   }
   if (pathname === '/settings') {
     return 'route:settings'
+  }
+  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) {
+    return 'route:notifications'
+  }
+  if (pathname === '/cleaning-schedules') {
+    return 'action:manage-schedules'
   }
   return null
 }

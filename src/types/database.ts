@@ -90,11 +90,99 @@ export type Database = {
           },
         ]
       }
+      cleaning_tasks: {
+        Row: {
+          id: string
+          machine_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          due_at: string
+          status: Database['public']['Enums']['cleaning_task_status']
+          dedupe_key: string
+          cleaning_log_id: string | null
+          assigned_staff_id: string | null
+          generated_at: string
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          machine_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          due_at: string
+          status?: Database['public']['Enums']['cleaning_task_status']
+          dedupe_key: string
+          cleaning_log_id?: string | null
+          assigned_staff_id?: string | null
+          generated_at?: string
+          completed_at?: string | null
+        }
+        Update: {
+          id?: string
+          machine_id?: string
+          cleaning_type?: Database['public']['Enums']['cleaning_type']
+          due_at?: string
+          status?: Database['public']['Enums']['cleaning_task_status']
+          dedupe_key?: string
+          cleaning_log_id?: string | null
+          assigned_staff_id?: string | null
+          generated_at?: string
+          completed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'cleaning_tasks_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      machine_model_cleaning_defaults: {
+        Row: {
+          machine_model_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          interval_preset: Database['public']['Enums']['cleaning_interval_preset']
+          interval_days: number
+          reminder_days_before: number
+          is_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          machine_model_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          interval_preset?: Database['public']['Enums']['cleaning_interval_preset']
+          interval_days: number
+          reminder_days_before?: number
+          is_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          machine_model_id?: string
+          cleaning_type?: Database['public']['Enums']['cleaning_type']
+          interval_preset?: Database['public']['Enums']['cleaning_interval_preset']
+          interval_days?: number
+          reminder_days_before?: number
+          is_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'machine_model_cleaning_defaults_machine_model_id_fkey'
+            columns: ['machine_model_id']
+            isOneToOne: false
+            referencedRelation: 'machine_models'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       machine_cleaning_schedules: {
         Row: {
           machine_id: string
           cleaning_type: Database['public']['Enums']['cleaning_type']
           interval_days: number
+          interval_preset: Database['public']['Enums']['cleaning_interval_preset']
+          assigned_staff_id: string | null
+          reminder_days_before: number
           last_cleaned_at: string | null
           next_due_at: string | null
           updated_at: string
@@ -103,6 +191,9 @@ export type Database = {
           machine_id: string
           cleaning_type: Database['public']['Enums']['cleaning_type']
           interval_days: number
+          interval_preset?: Database['public']['Enums']['cleaning_interval_preset']
+          assigned_staff_id?: string | null
+          reminder_days_before?: number
           last_cleaned_at?: string | null
           next_due_at?: string | null
           updated_at?: string
@@ -111,6 +202,9 @@ export type Database = {
           machine_id?: string
           cleaning_type?: Database['public']['Enums']['cleaning_type']
           interval_days?: number
+          interval_preset?: Database['public']['Enums']['cleaning_interval_preset']
+          assigned_staff_id?: string | null
+          reminder_days_before?: number
           last_cleaned_at?: string | null
           next_due_at?: string | null
           updated_at?: string
@@ -705,6 +799,8 @@ export type Database = {
           message: string | null
           type: Database['public']['Enums']['notification_type']
           reference_id: string | null
+          dedupe_key: string | null
+          link_path: string | null
           is_read: boolean
           created_at: string
         }
@@ -715,6 +811,8 @@ export type Database = {
           message?: string | null
           type?: Database['public']['Enums']['notification_type']
           reference_id?: string | null
+          dedupe_key?: string | null
+          link_path?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -725,6 +823,8 @@ export type Database = {
           message?: string | null
           type?: Database['public']['Enums']['notification_type']
           reference_id?: string | null
+          dedupe_key?: string | null
+          link_path?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -831,8 +931,37 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_save_model_cleaning_default: {
+        Args: {
+          p_model_id: string
+          p_cleaning_type: Database['public']['Enums']['cleaning_type']
+          p_preset: Database['public']['Enums']['cleaning_interval_preset']
+          p_interval_days?: number
+          p_reminder_days_before?: number
+          p_is_enabled?: boolean
+        }
+        Returns: undefined
+      }
+      admin_save_machine_cleaning_schedule: {
+        Args: {
+          p_machine_id: string
+          p_cleaning_type: Database['public']['Enums']['cleaning_type']
+          p_preset: Database['public']['Enums']['cleaning_interval_preset']
+          p_interval_days?: number
+          p_next_due_at?: string
+          p_assigned_staff_id?: string
+          p_reminder_days_before?: number
+        }
+        Returns: undefined
+      }
+      run_scheduled_brewtrack_jobs: {
+        Args: Record<string, never>
+        Returns: undefined
+      }
     }
     Enums: {
+      cleaning_interval_preset: 'daily' | 'weekly' | 'monthly' | 'custom'
+      cleaning_task_status: 'pending' | 'completed' | 'cancelled'
       cleaning_type: 'routine' | 'deep' | 'descale' | 'sanitation' | 'other'
       issue_status:
         | 'open'
@@ -848,9 +977,14 @@ export type Database = {
         | 'cancelled'
       notification_type:
         | 'cleaning_due'
+        | 'cleaning_overdue'
         | 'maintenance_due'
+        | 'maintenance_assigned'
+        | 'maintenance_completed'
         | 'issue_assigned'
+        | 'issue_reported'
         | 'issue_update'
+        | 'machine_unavailable'
         | 'general'
       task_priority: 'low' | 'medium' | 'high' | 'urgent'
       user_role: 'admin' | 'cleaning_staff' | 'technician' | 'employee'

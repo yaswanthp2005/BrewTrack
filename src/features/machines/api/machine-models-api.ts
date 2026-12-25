@@ -4,6 +4,21 @@ import type { Tables } from '@/types/database'
 
 export type MachineModel = Tables<'machine_models'>
 
+export async function fetchMachineModels(): Promise<MachineModel[]> {
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('machine_models')
+    .select('*')
+    .order('brand')
+    .order('model_name')
+
+  if (error) {
+    throw new Error(toUserDbMessage(error, 'Unable to load machine models.'))
+  }
+
+  return data ?? []
+}
+
 export async function findMachineModelByBrandModel(
   brand: string,
   modelName: string,
