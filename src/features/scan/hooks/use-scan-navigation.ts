@@ -8,7 +8,10 @@ import { parseMachineCodeFromQrPayload } from '@/features/qr/lib/parse-qr-payloa
 export function useScanNavigation() {
   const navigate = useNavigate()
   const resolveScan = useResolveScanCode()
+  const resolveScanAsyncRef = useRef(resolveScan.mutateAsync)
   const busyRef = useRef(false)
+
+  resolveScanAsyncRef.current = resolveScan.mutateAsync
 
   const navigateFromPayload = useCallback(
     async (rawPayload: string) => {
@@ -26,7 +29,7 @@ export function useScanNavigation() {
 
       busyRef.current = true
       try {
-        const result = await resolveScan.mutateAsync(machineCode)
+        const result = await resolveScanAsyncRef.current(machineCode)
         if (!result.ok) {
           if (result.reason === 'inactive') {
             toast.error('Machine unavailable', {
@@ -51,7 +54,7 @@ export function useScanNavigation() {
         busyRef.current = false
       }
     },
-    [navigate, resolveScan],
+    [navigate],
   )
 
   return {

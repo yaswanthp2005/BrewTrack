@@ -39,7 +39,7 @@ export function ScanPage() {
     stopCamera,
     restart,
     toggleTorch,
-  } = useQrScanner({ onDecode })
+  } = useQrScanner({ onDecode, paused: isResolving })
 
   useEffect(() => {
     void startCamera()
@@ -58,8 +58,6 @@ export function ScanPage() {
     setManualOpen(false)
     await navigateFromPayload(code)
   }
-
-  const showOverlay = phase === 'scanning' || phase === 'requesting'
 
   return (
     <div className="bg-black text-white fixed inset-0 z-50 flex flex-col md:static md:z-auto md:min-h-[calc(100dvh-8rem)] md:rounded-xl md:bg-black">
@@ -109,12 +107,12 @@ export function ScanPage() {
       <div className="relative flex flex-1 items-center justify-center overflow-hidden">
         <video
           ref={videoRef}
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full translate-z-0 object-cover"
           muted
           playsInline
           autoPlay
         />
-        {showOverlay ? (
+        {phase === 'scanning' ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="border-white/90 size-56 rounded-2xl border-2 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
           </div>

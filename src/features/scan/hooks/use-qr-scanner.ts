@@ -12,12 +12,15 @@ export type ScannerPhase =
 
 type UseQrScannerOptions = {
   onDecode: (text: string) => void
+  /** When true, ignore decode results (e.g. while resolving a lookup). */
+  paused?: boolean
   /** Ignore repeated decodes of the same payload within this window (ms). */
   dedupeMs?: number
 }
 
 export function useQrScanner({
   onDecode,
+  paused = false,
   dedupeMs = 2500,
 }: UseQrScannerOptions) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -25,13 +28,21 @@ export function useQrScanner({
   const controlsRef = useRef<import('@zxing/browser').IScannerControls | null>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const lastPayloadRef = useRef<{ text: string; at: number } | null>(null)
+  const onDecodeRef = useRef(onDecode)
+  const pausedRef = useRef(paused)
+  const startingRef = useRef(false)
+  const streamActiveRef = useRef(false)
+
+  onDecodeRef.current = onDecode
+  pausedRef.current = paused
 
   const [phase, setPhase] = useState<ScannerPhase>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [torchSupported, setTorchSupported] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
 
-  const stopCamera = useCallback(() => {
+  const teardownStream = useCallback(() => {
+    streamActiveRef.current = false
     controlsRef.current?.stop()
     controlsRef.current = null
     readerRef.current = null
@@ -44,12 +55,18 @@ export function useQrScanner({
     setTorchSupported(false)
   }, [])
 
+  const stopCamera = useCallback(() => {
+    startingRef.current = false
+    teardownStream()
+  }, [teardownStream])
+
   const startCamera = useCallback(async () => {
-    if (!videoRef.current) {
+    if (!videoRef.current || startingRef.current || streamActiveRef.current) {
       return
     }
 
-    stopCamera()
+    startingRef.current = true
+    teardownStream()
     setErrorMessage(null)
     setPhase('requesting')
 
@@ -67,9 +84,8 @@ export function useQrScanner({
           },
         },
         videoRef.current,
-        (result, _error, scannerControls) => {
-          controlsRef.current = scannerControls
-          if (!result) {
+        (result) => {
+          if (!result || pausedRef.current) {
             return
           }
           const text = result.getText()
@@ -79,7 +95,7 @@ export function useQrScanner({
             return
           }
           lastPayloadRef.current = { text, at: now }
-          onDecode(text)
+          onDecodeRef.current(text)
         },
       )
 
@@ -91,9 +107,12 @@ export function useQrScanner({
         torch?: boolean
       }
       setTorchSupported(Boolean(capabilities?.torch || controls.switchTorch))
+      streamActiveRef.current = true
+      startingRef.current = false
       setPhase('scanning')
     } catch (error) {
-      stopCamera()
+      startingRef.current = false
+      teardownStream()
       const name =
         error instanceof Error ? error.name : (error as DOMException)?.name
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -111,7 +130,7 @@ export function useQrScanner({
       setPhase('error')
       setErrorMessage('Unable to start the camera. Try again or enter the code manually.')
     }
-  }, [dedupeMs, onDecode, stopCamera])
+  }, [dedupeMs, teardownStream])
 
   const restart = useCallback(() => {
     lastPayloadRef.current = null
