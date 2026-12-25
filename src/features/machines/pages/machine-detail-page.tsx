@@ -1,7 +1,8 @@
 import { ArrowLeft, PenLine, Sparkles, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
@@ -10,8 +11,16 @@ import { StatusBadge } from '@/components/common/status-badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { LoadingState } from '@/components/common/loading-state'
+import { CleaningDueBadge } from '@/features/cleaning/components/cleaning-due-badge'
+import { CleaningPhotoStrip } from '@/features/cleaning/components/cleaning-photo-strip'
+import { useMachineCleaningSchedules } from '@/features/cleaning/hooks/use-cleaning'
+import {
+  aggregateCleaningStatus,
+  cleaningDueStatus,
+} from '@/features/cleaning/lib/cleaning-status'
+import { getCleaningTypeLabel } from '@/features/cleaning/lib/cleaning-types'
+import type { CleaningType } from '@/features/cleaning/lib/cleaning-types'
 import { MachineQrPanel } from '@/features/machines/components/machine-qr-panel'
-import { RecordCleaningDialog } from '@/features/machines/components/record-cleaning-dialog'
 import { ReportIssueDialog } from '@/features/machines/components/report-issue-dialog'
 import {
   useMachine,
@@ -26,13 +35,19 @@ import {
 } from '@/features/machines/lib/machine-status'
 import { usePermissions } from '@/features/auth/hooks/use-permissions'
 
+type DetailLocationState = {
+  cleaningSubmitted?: boolean
+  fromScan?: boolean
+}
+
 export function MachineDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const location = useLocation()
   const { hasPermission } = usePermissions()
-  const [cleaningOpen, setCleaningOpen] = useState(false)
   const [issueOpen, setIssueOpen] = useState(false)
 
   const machineQuery = useMachine(id)
+  const schedulesQuery = useMachineCleaningSchedules(id)
   const cleaningQuery = useMachineCleaningLogs(id)
   const maintenanceQuery = useMachineMaintenance(id)
   const issuesQuery = useMachineIssues(id)
@@ -41,6 +56,16 @@ export function MachineDetailPage() {
   const canReportIssue = hasPermission('action:report-issues')
   const canViewMaintenance = hasPermission('route:maintenance')
   const canEdit = hasPermission('route:machines-manage')
+
+  useEffect(() => {
+    const state = location.state as DetailLocationState | null
+    if (state?.cleaningSubmitted) {
+      toast.success('Cleaning logged', {
+        description: 'Schedule and history are up to date.',
+      })
+      window.history.replaceState({}, document.title)
+    }
+  }, [location.state])
 
   if (machineQuery.isLoading) {
     return <LoadingState rows={4} />
@@ -78,6 +103,11 @@ export function MachineDetailPage() {
     state: machine.locations.state,
   })
 
+  const overallCleaning = aggregateCleaningStatus(
+    (schedulesQuery.data ?? []).map((s) => s.next_due_at),
+  )
+  const state = location.state as DetailLocationState | null
+
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" className="-ml-2 w-fit" asChild>
@@ -89,14 +119,30 @@ export function MachineDetailPage() {
       <PageHeader
         title={machine.name}
         description={`${machine.machine_code} · ${locationLabel}`}
-        actions={<StatusBadge status={badgeStatus} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <StatusBadge status={badgeStatus} />
+            <CleaningDueBadge status={overallCleaning} />
+          </div>
+        }
       />
+
+      {state?.fromScan && canRecordCleaning ? (
+        <div className="border-primary/30 bg-primary/5 rounded-lg border px-3 py-2 text-sm">
+          Machine identified.{' '}
+          <Link className="text-primary font-medium underline" to={`/machines/${id}/clean`}>
+            Log cleaning now
+          </Link>
+        </div>
+      ) : null}
 
       <section className="flex flex-wrap gap-2">
         {canRecordCleaning ? (
-          <Button size="sm" onClick={() => setCleaningOpen(true)}>
-            <Sparkles className="size-4" />
-            Record cleaning
+          <Button size="sm" className="min-h-10" asChild>
+            <Link to={`/machines/${machine.id}/clean`}>
+              <Sparkles className="size-4" />
+              Log cleaning
+            </Link>
           </Button>
         ) : null}
         {canReportIssue ? (
@@ -127,35 +173,47 @@ export function MachineDetailPage() {
           label="Brand / model"
           value={`${machine.machine_models.brand} ${machine.machine_models.model_name}`}
         />
-        <DetailItem
-          label="Serial number"
-          value={machine.serial_number ?? '—'}
-        />
+        <DetailItem label="Serial number" value={machine.serial_number ?? '—'} />
         <DetailItem label="Location" value={locationLabel} />
         <DetailItem
           label="Installation date"
           value={formatMachineDate(machine.installation_date)}
         />
+        <DetailItem label="Operational status" value={DB_STATUS_LABELS[machine.status]} />
         <DetailItem
-          label="Operational status"
-          value={DB_STATUS_LABELS[machine.status]}
-        />
-        <DetailItem
-          label="Cleaning interval"
-          value={`${machine.machine_models.default_cleaning_interval_days} days`}
-        />
-        <DetailItem
-          label="Last cleaned"
+          label="Last daily clean"
           value={formatMachineDate(machine.last_cleaned_at)}
         />
         <DetailItem
-          label="Next cleaning due"
+          label="Next cleaning due (summary)"
           value={formatMachineDate(machine.next_cleaning_at)}
         />
-        {machine.notes ? (
-          <DetailItem label="Notes" value={machine.notes} />
-        ) : null}
+        {machine.notes ? <DetailItem label="Notes" value={machine.notes} /> : null}
       </dl>
+
+      {schedulesQuery.data && schedulesQuery.data.length > 0 ? (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold tracking-tight">Cleaning schedule by type</h2>
+          <ul className="border-border bg-card divide-border divide-y rounded-lg border text-sm">
+            {schedulesQuery.data.map((row) => (
+              <li
+                key={row.cleaning_type}
+                className="flex flex-col gap-1 px-3 py-2.5 sm:flex-row sm:justify-between"
+              >
+                <span>{getCleaningTypeLabel(row.cleaning_type as CleaningType)}</span>
+                <span className="text-muted-foreground text-xs sm:text-right">
+                  Last: {formatMachineDate(row.last_cleaned_at)} · Due:{' '}
+                  {formatMachineDate(row.next_due_at)}{' '}
+                  <CleaningDueBadge
+                    status={cleaningDueStatus(row.next_due_at)}
+                    className="ml-1 align-middle"
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <Separator />
 
@@ -164,12 +222,29 @@ export function MachineDetailPage() {
         loading={cleaningQuery.isLoading}
         error={cleaningQuery.isError}
         empty="No cleaning records yet."
-        items={(cleaningQuery.data ?? []).map((log) => ({
-          id: log.id,
-          primary: `${log.cleaning_type.replace('_', ' ')} cleaning`,
-          secondary: formatMachineDate(log.cleaned_at),
-        }))}
-      />
+        footer={
+          <Button variant="link" size="sm" className="h-auto px-0" asChild>
+            <Link to="/cleaning-logs">View all cleaning logs</Link>
+          </Button>
+        }
+      >
+        {(cleaningQuery.data ?? []).map((log) => (
+          <li key={log.id} className="space-y-2 px-3 py-3">
+            <div className="flex justify-between gap-2">
+              <span className="font-medium">
+                {getCleaningTypeLabel(log.cleaning_type as CleaningType)}
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {formatMachineDate(log.cleaned_at)}
+              </span>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {log.profiles?.full_name ?? log.profiles?.email ?? 'Unknown'}
+            </p>
+            <CleaningPhotoStrip photos={log.attachments} />
+          </li>
+        ))}
+      </HistorySection>
 
       <HistorySection
         title="Maintenance history"
@@ -196,12 +271,6 @@ export function MachineDetailPage() {
         }))}
       />
 
-      <RecordCleaningDialog
-        machineId={machine.id}
-        machineName={machine.name}
-        open={cleaningOpen}
-        onOpenChange={setCleaningOpen}
-      />
       <ReportIssueDialog
         machineId={machine.id}
         machineName={machine.name}
@@ -234,13 +303,17 @@ function HistorySection({
   error,
   empty,
   items,
+  children,
+  footer,
 }: {
   title: string
   icon?: typeof Wrench
   loading: boolean
   error: boolean
   empty: string
-  items: { id: string; primary: string; secondary: string }[]
+  items?: { id: string; primary: string; secondary: string }[]
+  children?: ReactNode
+  footer?: ReactNode
 }) {
   return (
     <section className="space-y-2">
@@ -252,10 +325,10 @@ function HistorySection({
       {error ? (
         <p className="text-destructive text-sm">Unable to load this section.</p>
       ) : null}
-      {!loading && !error && items.length === 0 ? (
+      {!loading && !error && !children && (!items || items.length === 0) ? (
         <p className="text-muted-foreground text-sm">{empty}</p>
       ) : null}
-      {!loading && items.length > 0 ? (
+      {items && items.length > 0 ? (
         <ul className="divide-border border-border bg-card divide-y rounded-lg border text-sm">
           {items.map((item) => (
             <li
@@ -268,6 +341,12 @@ function HistorySection({
           ))}
         </ul>
       ) : null}
+      {children ? (
+        <ul className="divide-border border-border bg-card divide-y rounded-lg border text-sm">
+          {children}
+        </ul>
+      ) : null}
+      {footer}
     </section>
   )
 }

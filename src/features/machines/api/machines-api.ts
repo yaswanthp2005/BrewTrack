@@ -1,3 +1,4 @@
+import { ensureMachineCleaningSchedules } from '@/features/cleaning/api/cleaning-api'
 import {
   generateMachineCode,
   resolveMachineCode,
@@ -231,6 +232,8 @@ export async function createMachine(
     throw new Error(toUserDbMessage(error, 'Unable to save the machine.'))
   }
 
+  void ensureMachineCleaningSchedules(data.id).catch(() => undefined)
+
   return data as MachineWithRelations
 }
 
@@ -283,26 +286,6 @@ export async function updateMachine(
   return data as MachineWithRelations
 }
 
-export async function recordCleaningLog(input: {
-  machineId: string
-  cleaningType: Database['public']['Enums']['cleaning_type']
-  notes?: string
-}): Promise<string> {
-  const supabase = getSupabase()
-  const { data, error } = await supabase.rpc('create_cleaning_log', {
-    p_machine_id: input.machineId,
-    p_cleaning_type: input.cleaningType,
-    p_notes: input.notes?.trim() || undefined,
-    p_checklist_items: [],
-  })
-
-  if (error) {
-    throw new Error(toUserDbMessage(error, 'Unable to record cleaning.'))
-  }
-
-  return data
-}
-
 export async function reportMachineIssue(input: {
   machineId: string
   title: string
@@ -333,6 +316,11 @@ export async function reportMachineIssue(input: {
 
 export type CleaningLogRow = Database['public']['Tables']['cleaning_logs']['Row'] & {
   profiles: { full_name: string | null; email: string } | null
+  cleaning_log_items: {
+    is_completed: boolean
+    cleaning_checklists: { task_name: string } | null
+  }[]
+  attachments: { id: string; file_path: string; file_name: string }[]
 }
 
 export async function fetchMachineCleaningLogs(
@@ -342,7 +330,9 @@ export async function fetchMachineCleaningLogs(
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('cleaning_logs')
-    .select('*, profiles(full_name, email)')
+    .select(
+      '*, profiles(full_name, email), cleaning_log_items(is_completed, cleaning_checklists(task_name)), attachments(id, file_path, file_name)',
+    )
     .eq('machine_id', machineId)
     .order('cleaned_at', { ascending: false })
     .limit(limit)

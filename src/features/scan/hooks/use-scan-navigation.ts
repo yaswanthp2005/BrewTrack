@@ -39,7 +39,10 @@ export function useScanNavigation() {
           }
           return
         }
-        navigate(`/machines/${result.machine.id}`, { replace: true })
+        navigate(`/machines/${result.machine.id}`, {
+          replace: true,
+          state: { fromScan: true },
+        })
       } catch {
         toast.error('Lookup failed', {
           description: 'Could not verify the machine. Check your connection.',

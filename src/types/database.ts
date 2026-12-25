@@ -90,6 +90,41 @@ export type Database = {
           },
         ]
       }
+      machine_cleaning_schedules: {
+        Row: {
+          machine_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          interval_days: number
+          last_cleaned_at: string | null
+          next_due_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          machine_id: string
+          cleaning_type: Database['public']['Enums']['cleaning_type']
+          interval_days: number
+          last_cleaned_at?: string | null
+          next_due_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          machine_id?: string
+          cleaning_type?: Database['public']['Enums']['cleaning_type']
+          interval_days?: number
+          last_cleaned_at?: string | null
+          next_due_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'machine_cleaning_schedules_machine_id_fkey'
+            columns: ['machine_id']
+            isOneToOne: false
+            referencedRelation: 'machines'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       cleaning_checklists: {
         Row: {
           id: string
@@ -608,6 +643,10 @@ export type Database = {
           p_machine_id: string
         }
         Returns: string
+      }
+      ensure_machine_cleaning_schedules: {
+        Args: { p_machine_id: string }
+        Returns: undefined
       }
       create_cleaning_log: {
         Args: {

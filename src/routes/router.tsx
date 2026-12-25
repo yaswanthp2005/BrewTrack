@@ -20,13 +20,11 @@ import { LocationsPage } from '@/features/locations/pages/locations-page'
 import { ProfilePage } from '@/features/profile/pages/profile-page'
 import { ScanPage } from '@/features/scan/pages/scan-page'
 import { ScanResolvePage } from '@/features/scan/pages/scan-resolve-page'
+import { CleaningLogsPage } from '@/features/cleaning/pages/cleaning-logs-page'
+import { MachineCleaningPage } from '@/features/cleaning/pages/machine-cleaning-page'
 import { SettingsPage } from '@/features/settings/pages/settings-page'
 import { SectionPlaceholder } from '@/components/common/section-placeholder'
-import {
-  AlertCircle,
-  ClipboardList,
-  Wrench,
-} from 'lucide-react'
+import { AlertCircle, Wrench } from 'lucide-react'
 
 function withRole(element: ReactNode) {
   return <RoleRoute>{element}</RoleRoute>
@@ -80,19 +78,18 @@ export const router = createBrowserRouter([
           </RequirePermission>
         ),
       },
+      {
+        path: 'machines/:id/clean',
+        element: (
+          <RequirePermission permission="action:submit-cleaning">
+            <MachineCleaningPage />
+          </RequirePermission>
+        ),
+      },
       { path: 'machines/:id', element: withRole(<MachineDetailPage />) },
       { path: 'scan/:machineCode', element: withRole(<ScanResolvePage />) },
       { path: 'scan', element: withRole(<ScanPage />) },
-      {
-        path: 'cleaning-logs',
-        element: withRole(
-          <SectionPlaceholder
-            title="Cleaning logs"
-            description="History of completed cleaning across machines."
-            icon={ClipboardList}
-          />,
-        ),
-      },
+      { path: 'cleaning-logs', element: withRole(<CleaningLogsPage />) },
       {
         path: 'maintenance',
         element: withRole(

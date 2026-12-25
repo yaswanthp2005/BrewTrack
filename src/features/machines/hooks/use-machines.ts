@@ -18,7 +18,6 @@ import {
   fetchMachinesPage,
   fetchRecentlyCleanedMachines,
   fetchUpcomingCleaningMachines,
-  recordCleaningLog,
   reportMachineIssue,
   updateMachine,
 } from '@/features/machines/api/machines-api'
@@ -119,20 +118,6 @@ export function useUpdateMachineMutation(machineId: string) {
     mutationFn: (values: MachineFormValues) => updateMachine(machineId, values),
     onSuccess: (data) => {
       queryClient.setQueryData(machineKeys.detail(machineId), data)
-      invalidateMachineLists(queryClient)
-    },
-  })
-}
-
-export function useRecordCleaningMutation(machineId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: recordCleaningLog,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: machineKeys.detail(machineId) })
-      void queryClient.invalidateQueries({
-        queryKey: machineKeys.cleaningLogs(machineId),
-      })
       invalidateMachineLists(queryClient)
     },
   })

@@ -51,15 +51,6 @@ export const machineFormSchema = z.object({
 
 export type MachineFormValues = z.infer<typeof machineFormSchema>
 
-export const recordCleaningSchema = z.object({
-  cleaningType: z.enum(['routine', 'deep', 'descale', 'sanitation', 'other'], {
-    message: 'Select a cleaning type.',
-  }),
-  notes: z.string().trim().max(1000).optional().or(z.literal('')),
-})
-
-export type RecordCleaningFormValues = z.infer<typeof recordCleaningSchema>
-
 export const reportIssueSchema = z.object({
   title: z
     .string()

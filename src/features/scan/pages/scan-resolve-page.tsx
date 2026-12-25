@@ -28,7 +28,10 @@ export function ScanResolvePage() {
       try {
         const result = await resolveMachineFromScanCode(code)
         if (result.ok) {
-          navigate(`/machines/${result.machine.id}`, { replace: true })
+          navigate(`/machines/${result.machine.id}`, {
+            replace: true,
+            state: { fromScan: true },
+          })
           return
         }
         setFailure(result.reason)
